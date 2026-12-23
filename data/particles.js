@@ -11,7 +11,10 @@
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
 import {photons,fixedWavelength} from './photons.js?v=rays5';
-import additionalRays from './rays.js?v=rays3';
+import additionalRays from './rays.js?v=rays4';
+import excitations from './excitations.js?v=1';
+import resonances from './resonances.js?v=1';
+import models from './particle-models.js?v=1';
 
 // Use the same ID and overbar convention as the original particle drawings.
 // The PrivChem anti-element series ends at galileum, atomic number 120.
@@ -43,9 +46,12 @@ const nullRay={id:'null-ray',name:'null ray',symbol:'γ₀',category:'Theoretica
   description:'A theoretical PrivChem ray with a wavelength of zero (0 m).'};
 export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,nullRay,...photons,...additionalRays];
 
-export default [
+const particles=[
   ...antiElements,
   ...rays,
+  ...excitations,
+  ...resonances,
+  ...models,
   {"id":"thooft-polyakov-monopole","name":"'t hooft–polyakov monopole","symbol":"Mᴛ","category":"Hypothetical particle","aliases":["'t Hooft–Polyakov monopoles","'t hooft-polyakov monopole","'t hooft-polyakov monopoles","t hooft-polyakov monopole","thooft polyakov monopole"]},
   {"id":"750-gev-diphoton","name":"750 gev diphoton","symbol":"γγ","category":"Historical or proposed interpretation"},
   {"id":"abelian-anyon","name":"abelian anyon","symbol":"Aᴀ","category":"Quasiparticle or collective excitation"},
@@ -619,3 +625,22 @@ export default [
   {"id":"zeeman-polariton","name":"zeeman polariton","symbol":"ZP","category":"Quasiparticle or collective excitation"},
   {"id":"zino","name":"zino","symbol":"Z̃","category":"Hypothetical superpartner","chargeThirds":0}
 ];
+
+// In name imports many older search hints also denote atoms or ions (e.g.
+// "hydrogen" for antihydrogen and "K+" for a kaon). Only index the catalogs
+// with distinct input aliases. A primary name always wins over an alias.
+const key=s=>s.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
+const names=new Map(particles.map(p=>[key(p.name),p]));
+const aliases=new Map();
+const legacyStates=particles.filter(p=>p.id==='hookium'||p.category==='Meson'&&p.aliases?.some(a=>/\(\d/.test(a)));
+for(const p of [...rays,...excitations,...resonances,...models,...legacyStates]){
+  for(const alias of p.aliases||[]){
+    const k=key(alias);
+    aliases.set(k,aliases.has(k)&&aliases.get(k)!==p?null:p);
+  }
+}
+export function particleByName(text){
+  const k=key(text);
+  return names.get(k)||aliases.get(k);
+}
+export default particles;

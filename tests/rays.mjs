@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
-import particles,{rays} from '../data/particles.js';
+import particles,{rays,particleByName} from '../data/particles.js';
 import {photonAt} from '../data/photons.js';
 import {normalizeNames,plainTerminology} from '../name-spelling.js';
 import {recordMatcher} from '../record-match.js';
 import {createdRecords} from '../local-records.js';
 assert.equal(new Set(particles.map(p=>p.id)).size,particles.length);
 assert.equal(new Set(particles.map(p=>p.name)).size,particles.length);
-assert.ok(rays.length>=168);
+assert.ok(rays.length>=234);
+for(const p of particles){
+ assert.equal(particleByName(p.name),p);
+ assert.ok(p.symbol&&p.category&&p.id,p.name);
+}
+for(const term of ['neglecton','Neglectons','neglecton anyon']){
+ const p=particleByName(term);
+ assert.equal(p.id,'neglecton');
+ assert.match(p.description,/theoretical anyon/i);
+ assert.equal(p.chargeThirds,undefined);
+}
+for(const term of ['N(1440)','roper resonance','nucleon 1440'])assert.equal(particleByName(term).id,'res-nucleon-1440');
+for(const term of ['hydrogen','K+','He'])assert.equal(particleByName(term),undefined);
+assert.equal(particleByName('five-body exciton').name,'quinton');
+assert.ok(rays.includes(particleByName('hawking radiation')));
+assert.ok(!rays.includes(particleByName('neglecton')));
 for(const entry of particles)assert.equal(entry.name,plainTerminology(entry.name),entry.name);
 assert.equal(plainTerminology('Ro\u0308ntgen;RÖNTGEN;moiré;čerenkov;Å;γ∞'),'Roentgen;ROENTGEN;moire;cerenkov;Å;γ∞');
 for(const [id,symbol] of [['orpiment-ray','Opʳ'],['gyge-ray','Gyʳ']]){

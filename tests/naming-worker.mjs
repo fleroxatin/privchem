@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import init from '../vendor/rdkit/RDKit_minimal.js';
 import {elements} from '../data/elements.js';
+import resonances from '../data/resonances.js?v=1';
+import excitations from '../data/excitations.js?v=1';
+import models from '../data/particle-models.js?v=1';
 import {normalizeNames,modernName,searchNames} from '../name-spelling.js';
 import templates from '../data/fragments.js';
 import verified from '../data/pubchem-names.js';
@@ -139,6 +142,20 @@ for(const [smiles,name] of [
  const decoded=await parse(hit.componentName);
  assert.equal(canonical(decoded.smiles),canonical(smiles));
  assert.deepEqual(decoded.free.map(p=>p.kind),['photon']);
+}
+for(const entries of [resonances,excitations,models]){
+ const parsed=await parse(entries.map(p=>p.name).join(';'));
+ assert.deepEqual(parsed.free.map(p=>p.kind),entries.map(p=>p.id));
+}
+const levels=await parse('Bc(2S);psi(2S);upsilon(5S);green light (532 nm)');
+assert.deepEqual(levels.free.slice(0,3).map(p=>p.name),['bc 2s','psi 2s','upsilon 10860']);
+assert.deepEqual(levels.free[3].wavelength,{value:532,unit:'nm'});
+for(const spelling of ['neglecton;quinton;nucleon 1440;hawking radiation','neglectons;five-body exciton;N(1440);hawking rays']){
+ const {smiles,free}=await parse('methane;'+spelling);
+ assert.equal(canonical(smiles),'C');
+ assert.deepEqual(free.map(p=>p.kind),['neglecton','quinton','res-nucleon-1440','hawking-radiation']);
+ const hit=await request({smiles,diagram:{particles:free}});
+ assert.equal(hit.componentName,'hawking radiation;methane;neglecton;nucleon 1440;quinton');
 }
 for(const spelling of ['orpiment rays;gyge rays','orpiment ray;gyge ray']){
  const {free}=await parse(spelling);

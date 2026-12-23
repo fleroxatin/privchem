@@ -146,18 +146,16 @@ async function compute({smiles,diagram,input}){
    const parsed=parse(extended.expandIsotopeNames(name));
    return parsed?{smiles:parsed}:null;
   };
-  const {default:library,rays}=await load('data/particles.js');
+  const {particleByName}=await load('data/particles.js');
   const {photonAt,units}=await load('data/photons.js');
-  const norm=s=>s.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
-  const aliasedParticles=[...rays,library.find(e=>e.id==='hookium')];
   const fragments=input.split(';').map(x=>x.trim());
   const free=[],structures=[];
   for(const term of fragments){
    if(!term)return null;
-   const wave=term.match(/^(.+?)\s*\(([\d.]+(?:e[+-]?\d+)?)\s*([a-zµÅ]+)\)$/i);
-   const key=norm(wave?wave[1]:term);
-   const matching=aliasedParticles.filter(e=>e.aliases?.some(a=>norm(a)===key));
-   const p=library.find(e=>norm(e.name)===key)||(matching.length===1&&matching[0]);
+   // State labels such as Bc(2S) have the same shape as wavelength suffixes.
+   const exact=particleByName(term);
+   const wave=!exact&&term.match(/^(.+?)\s*\(([\d.]+(?:e[+-]?\d+)?)\s*([a-zµÅ]+)\)$/i);
+   const p=exact||(wave&&particleByName(wave[1]));
    if(wave&&p&&(p.wavelength&&!p.fixed||p.id==='photon')){
     const value=Number(wave[2]),unit=wave[3];
     if(!Object.hasOwn(units,unit)||!(value>0)||!Number.isFinite(value))return null;
