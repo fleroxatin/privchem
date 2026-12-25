@@ -6,7 +6,20 @@ import {recordMatcher} from '../record-match.js';
 import {createdRecords} from '../local-records.js';
 assert.equal(new Set(particles.map(p=>p.id)).size,particles.length);
 assert.equal(new Set(particles.map(p=>p.name)).size,particles.length);
-assert.ok(rays.length>=234);
+assert.ok(rays.length>=237);
+for(const name of ['anchoron','binaron','celeston','spectron','simulton','similariton','propagon','collexon','axiflavon']){
+ const p=particleByName(name);
+ assert.equal(p.name,name);
+ assert.equal(particleByName(name+'s'),p);
+ assert.equal(particles.filter(q=>q.symbol===p.symbol).length,1);
+ assert.ok(p.description);
+ assert.equal(rays.includes(p),['spectron','simulton','similariton'].includes(name));
+}
+for(const name of ['anchoron','binaron','celeston']){
+ const p=particleByName(name);
+ assert.equal(p.category,'PrivChem particle');
+ assert.equal(p.chargeThirds,undefined);
+}
 for(const p of particles){
  assert.equal(particleByName(p.name),p);
  assert.ok(p.symbol&&p.category&&p.id,p.name);

@@ -15,6 +15,9 @@ import additionalRays from './rays.js?v=rays4';
 import excitations from './excitations.js?v=1';
 import resonances from './resonances.js?v=1';
 import models from './particle-models.js?v=1';
+import forms,{opticalPulses} from './particle-forms.js?v=1';
+import materials from './material-particles.js?v=1';
+import theory from './theory-particles.js?v=1';
 
 // Use the same ID and overbar convention as the original particle drawings.
 // The PrivChem anti-element series ends at galileum, atomic number 120.
@@ -44,14 +47,13 @@ const nullRay={id:'null-ray',name:'null ray',symbol:'γ₀',category:'Theoretica
   aliases:['null rays','zero ray','zero wavelength','zero-wavelength ray','null photon','γ₀','0 m'],
   chargeThirds:0,wavelength:fixedWavelength('null-ray'),fixed:true,
   description:'A theoretical PrivChem ray with a wavelength of zero (0 m).'};
-export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,nullRay,...photons,...additionalRays];
+export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,nullRay,...photons,...additionalRays,...opticalPulses];
+const namedParticles=[...excitations,...resonances,...models,...forms,...materials,...theory];
 
 const particles=[
   ...antiElements,
   ...rays,
-  ...excitations,
-  ...resonances,
-  ...models,
+  ...namedParticles,
   {"id":"thooft-polyakov-monopole","name":"'t hooft–polyakov monopole","symbol":"Mᴛ","category":"Hypothetical particle","aliases":["'t Hooft–Polyakov monopoles","'t hooft-polyakov monopole","'t hooft-polyakov monopoles","t hooft-polyakov monopole","thooft polyakov monopole"]},
   {"id":"750-gev-diphoton","name":"750 gev diphoton","symbol":"γγ","category":"Historical or proposed interpretation"},
   {"id":"abelian-anyon","name":"abelian anyon","symbol":"Aᴀ","category":"Quasiparticle or collective excitation"},
@@ -633,7 +635,7 @@ const key=s=>s.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
 const names=new Map(particles.map(p=>[key(p.name),p]));
 const aliases=new Map();
 const legacyStates=particles.filter(p=>p.id==='hookium'||p.category==='Meson'&&p.aliases?.some(a=>/\(\d/.test(a)));
-for(const p of [...rays,...excitations,...resonances,...models,...legacyStates]){
+for(const p of [...rays,...namedParticles,...legacyStates]){
   for(const alias of p.aliases||[]){
     const k=key(alias);
     aliases.set(k,aliases.has(k)&&aliases.get(k)!==p?null:p);

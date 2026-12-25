@@ -6,6 +6,9 @@ import {elements} from '../data/elements.js';
 import resonances from '../data/resonances.js?v=1';
 import excitations from '../data/excitations.js?v=1';
 import models from '../data/particle-models.js?v=1';
+import forms,{opticalPulses} from '../data/particle-forms.js?v=1';
+import materials from '../data/material-particles.js?v=1';
+import theory from '../data/theory-particles.js?v=1';
 import {normalizeNames,modernName,searchNames} from '../name-spelling.js';
 import templates from '../data/fragments.js';
 import verified from '../data/pubchem-names.js';
@@ -143,10 +146,12 @@ for(const [smiles,name] of [
  assert.equal(canonical(decoded.smiles),canonical(smiles));
  assert.deepEqual(decoded.free.map(p=>p.kind),['photon']);
 }
-for(const entries of [resonances,excitations,models]){
+for(const entries of [resonances,excitations,models,forms,opticalPulses,materials,theory]){
  const parsed=await parse(entries.map(p=>p.name).join(';'));
  assert.deepEqual(parsed.free.map(p=>p.kind),entries.map(p=>p.id));
 }
+const added=await parse('anchorons;binarons;spectrons;celestons;propagons;axiflavons');
+assert.deepEqual(added.free.map(p=>p.kind),['anchoron','binaron','spectron','celeston','propagon','axiflavon']);
 const levels=await parse('Bc(2S);psi(2S);upsilon(5S);green light (532 nm)');
 assert.deepEqual(levels.free.slice(0,3).map(p=>p.name),['bc 2s','psi 2s','upsilon 10860']);
 assert.deepEqual(levels.free[3].wavelength,{value:532,unit:'nm'});
