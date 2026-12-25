@@ -372,6 +372,7 @@ export const isotopes = [
   {number:93, mass:247, name:"ausonium", fictional:true},
   {number:94, mass:250, name:"extremium", fictional:true},
   {number:94, mass:251, name:"esperium", fictional:true},
+  {number:94, mass:284, name:"wisterium", fictional:true},
   {number:99, mass:260, name:"athenium", fictional:true},
   {number:100, mass:239, name:"centurium", fictional:true},
   {number:100, mass:262, name:"phoenicium", fictional:true},

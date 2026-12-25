@@ -1,7 +1,7 @@
 // PrivChem fallback for one neutral centre bonded only to hydrogens.
 // Treat the labelled hydrogens as explicit groups. "hydrido" preserves an
 // additional unlabelled H, so [1H][Mg] and [1H][MgH] remain distinct.
-import {elements,isotopes} from './data/elements.js?v=isotopes5';
+import {elements,isotopes} from './data/elements.js?v=isotopes6';
 import {multiplier} from './numbers.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));

@@ -7,7 +7,7 @@ import {recordMatcher} from '../record-match.js';
 import {createdRecords} from '../local-records.js';
 assert.equal(new Set(particles.map(p=>p.id)).size,particles.length);
 assert.equal(new Set(particles.map(p=>p.name)).size,particles.length);
-assert.ok(rays.length>=705);
+assert.ok(rays.length>=709);
 assert.ok(particleEntries.length>=420);
 assert.ok(lightEntries.length>=468);
 const symbolKey=s=>s.normalize('NFKC').toLowerCase();
@@ -24,6 +24,14 @@ for(const entry of [...particleEntries,...lightEntries]){
  assert.equal(counts.get(symbolKey(entry.symbol)),1,entry.symbol);
  for(const alias of entry.aliases)assert.equal(particleByName(alias),entry,alias);
 }
+for(const source of ['newtonium','wisterium','neptunium','rutherfordium']){
+ const ray=particleByName(source+' rays');
+ assert.equal(ray.id,source+'-ray');
+ assert.ok(rays.includes(ray));
+ assert.equal(counts.get(symbolKey(ray.symbol)),1);
+ for(const alias of ray.aliases)assert.equal(particleByName(alias),ray,alias);
+}
+assert.equal(particleByName('wisterium'),undefined);
 assert.equal(particleByName('tetron').id,'tetron');
 assert.equal(particleByName('suris tetron').id,'suris-tetron');
 assert.equal(particleByName('photoelectrons').id,'photoelectric-ray');

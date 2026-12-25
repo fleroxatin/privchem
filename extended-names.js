@@ -3,7 +3,7 @@
 // substitution by reconstructing the original atom, position and bond.
 // Use an absent halogen as a reversible label while naming the parent structure.
 // No proxy atom, formula or molecular weight is returned to the caller.
-import {elements,isotopes} from './data/elements.js?v=isotopes5';
+import {elements,isotopes} from './data/elements.js?v=isotopes6';
 import {modernName,signedState} from './modern-names.js?v=names10';
 import {halides} from './acyl-halides.js?v=names18';
 

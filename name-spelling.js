@@ -1,6 +1,6 @@
 import {modernName,opsinMetalName,ringAliases,acidAlias} from './modern-names.js?v=names21';
 import {termAliases} from './pubchem-terms.js?v=names21';
-import {elements,isotopes} from './data/elements.js?v=isotopes5';
+import {elements,isotopes} from './data/elements.js?v=isotopes6';
 import {photonAt,units,photons} from './data/photons.js?v=rays4';
 import {alkylName} from './fictional-alkyl.js?v=names10';
 export {modernName};

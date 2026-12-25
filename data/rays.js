@@ -49,7 +49,13 @@ group('Radioactive sources',[
   ['polonium-ray','polonium rays','Poʳ','A source label for radiation from polonium.'],
   ['thorium-ray','thorium rays','Thʳ','A source label for radiation from thorium.'],
   ['actinium-ray','actinium rays','Acʳ','A source label for radiation from actinium.'],
+  ['neptunium-ray','neptunium rays','Npʳ','A source label for radiation from neptunium.',['neptunium ray','neptunium radiation']],
+  ['rutherfordium-ray','rutherfordium rays','Rfʳ','A source label for radiation from rutherfordium.',['rutherfordium ray','rutherfordium radiation']],
   ['radium-emanation-ray','radium emanation rays','Rnʳ','Historical description of radiation from radon and its decay products.'],
+]);
+group('Fictional rays',[
+  ['newtonium-ray','newtonium rays','Nwʳᵃʸ','Fictional radiation from newtonium, element 119 in PrivChem.',['newtonium ray','newtonium radiation']],
+  ['wisterium-ray','wisterium rays','²⁸⁴Puʳ','Fictional radiation from wisterium, the PrivChem name for plutonium-284.',['wisterium ray','wisterium radiation','plutonium-284 rays','Pu-284 rays','284Pu rays']],
 ]);
 group('Related historical terms',[
   ['thorium-emanation','thorium emanation','²²⁰Rn','Old name for the gas radon-220, also known as thoron. This label denotes the source.',['thoron','radon-220']],

@@ -160,6 +160,10 @@ for(const group of [particleEntries,lightEntries]){
 }
 const added=await parse('anchorons;binarons;spectrons;celestons;propagons;axiflavons');
 assert.deepEqual(added.free.map(p=>p.kind),['anchoron','binaron','spectron','celeston','propagon','axiflavon']);
+const wisteriumMix=await parse('wisterium;newtonium rays;wisterium rays;neptunium rays;rutherfordium rays');
+assert.equal(wisteriumMix.smiles,'[284Pu]');
+assert.deepEqual(wisteriumMix.free.map(p=>p.kind),['newtonium-ray','wisterium-ray','neptunium-ray','rutherfordium-ray']);
+assert.equal((await parse('plutonium-284')).smiles,wisteriumMix.smiles);
 const levels=await parse('Bc(2S);psi(2S);upsilon(5S);green light (532 nm)');
 assert.deepEqual(levels.free.slice(0,3).map(p=>p.name),['bc 2s','psi 2s','upsilon 10860']);
 assert.deepEqual(levels.free[3].wavelength,{value:532,unit:'nm'});

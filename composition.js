@@ -1,7 +1,7 @@
 // Final fallback. See IUPAC Brief Guide to Inorganic Nomenclature, section 1.
 // Compositional names do not specify connectivity or stereochemistry. For
 // fictional elements, use the drawn inventory without inventing hydrogens.
-import {elements,isotopes} from './data/elements.js?v=isotopes5';
+import {elements,isotopes} from './data/elements.js?v=isotopes6';
 const isotopeLabels=new Map(isotopes.map(i=>[i.number+':'+i.mass,i.name]));
 import {multiplier} from './numbers.js';
 const atoms=new Map(elements.map(e=>[e.number,e]));

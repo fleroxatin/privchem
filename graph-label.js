@@ -1,7 +1,7 @@
 // Last-resort PrivChem descriptors. Keep these separate from verified names.
 // Recognized side groups use locanted prefixes. Additional paths and crosslinks
 // retain explicit attachment points when no single name describes the graph.
-import {elements,isotopes} from './data/elements.js?v=isotopes5';
+import {elements,isotopes} from './data/elements.js?v=isotopes6';
 import {multiplier} from './numbers.js';
 import {checkSketch} from './structure-check.js';
 

@@ -11,7 +11,7 @@
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
 import {photons,fixedWavelength} from './photons.js?v=rays5';
-import additionalRays from './rays.js?v=rays5';
+import additionalRays from './rays.js?v=rays6';
 import {lightEntries,particleEntries} from './research-catalog.js?v=1';
 import excitations from './excitations.js?v=1';
 import resonances from './resonances.js?v=1';
