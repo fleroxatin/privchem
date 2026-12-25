@@ -78,6 +78,15 @@ export function speciesPicker(pane,choose,insert){
   controls.hidden=!!entry.fixed||(entry.id!=='photon'&&!entry.wavelength);
   rayNote.hidden=!entry.description;
   rayNote.textContent=entry.description||'';
+  if(entry.reference){
+   const source=document.createElement('a');
+   source.href=entry.reference;
+   source.target='_blank';
+   source.rel='noopener noreferrer';
+   source.textContent='Source';
+   source.setAttribute('aria-label','Source for '+entry.name);
+   rayNote.append(' ',source);
+  }
   length.required=!controls.hidden&&!!entry.wavelength;
   length.placeholder=entry.wavelength?'Required':'Optional';
   length.value=controls.hidden?'':entry.wavelength?.value??'';

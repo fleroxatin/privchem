@@ -9,6 +9,7 @@ import models from '../data/particle-models.js?v=1';
 import forms,{opticalPulses} from '../data/particle-forms.js?v=1';
 import materials from '../data/material-particles.js?v=1';
 import theory from '../data/theory-particles.js?v=1';
+import {particleEntries,lightEntries} from '../data/research-catalog.js?v=1';
 import {normalizeNames,modernName,searchNames} from '../name-spelling.js';
 import templates from '../data/fragments.js';
 import verified from '../data/pubchem-names.js';
@@ -149,6 +150,13 @@ for(const [smiles,name] of [
 for(const entries of [resonances,excitations,models,forms,opticalPulses,materials,theory]){
  const parsed=await parse(entries.map(p=>p.name).join(';'));
  assert.deepEqual(parsed.free.map(p=>p.kind),entries.map(p=>p.id));
+}
+for(const group of [particleEntries,lightEntries]){
+ for(let i=0;i<group.length;i+=20){
+  const batch=group.slice(i,i+20);
+  const {free}=await parse(batch.map(p=>p.name).join(';'));
+  assert.deepEqual(free.map(p=>p.kind),batch.map(p=>p.id));
+ }
 }
 const added=await parse('anchorons;binarons;spectrons;celestons;propagons;axiflavons');
 assert.deepEqual(added.free.map(p=>p.kind),['anchoron','binaron','spectron','celeston','propagon','axiflavon']);

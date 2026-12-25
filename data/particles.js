@@ -11,7 +11,8 @@
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
 import {photons,fixedWavelength} from './photons.js?v=rays5';
-import additionalRays from './rays.js?v=rays4';
+import additionalRays from './rays.js?v=rays5';
+import {lightEntries,particleEntries} from './research-catalog.js?v=1';
 import excitations from './excitations.js?v=1';
 import resonances from './resonances.js?v=1';
 import models from './particle-models.js?v=1';
@@ -47,8 +48,8 @@ const nullRay={id:'null-ray',name:'null ray',symbol:'γ₀',category:'Theoretica
   aliases:['null rays','zero ray','zero wavelength','zero-wavelength ray','null photon','γ₀','0 m'],
   chargeThirds:0,wavelength:fixedWavelength('null-ray'),fixed:true,
   description:'A theoretical PrivChem ray with a wavelength of zero (0 m).'};
-export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,nullRay,...photons,...additionalRays,...opticalPulses];
-const namedParticles=[...excitations,...resonances,...models,...forms,...materials,...theory];
+export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,nullRay,...photons,...additionalRays,...opticalPulses,...lightEntries];
+const namedParticles=[...excitations,...resonances,...models,...forms,...materials,...theory,...particleEntries];
 
 const particles=[
   ...antiElements,
@@ -293,7 +294,7 @@ const particles=[
   {"id":"fip","name":"feebly interacting particle","symbol":"FIP","category":"Proposed particle class"},
   {"id":"fermi-ball","name":"fermi ball","symbol":"Fᵦ","category":"Hypothetical particle","aliases":["fermi balls"]},
   {"id":"fermi-polaron","name":"fermi polaron","symbol":"FPol","category":"Quasiparticle or collective excitation"},
-  {"id":"ferron","name":"ferron","symbol":"Feₓ","category":"Quasiparticle or collective excitation"},
+  {"id":"ferron","name":"ferron","symbol":"Feₓ","category":"Quasiparticle or collective excitation","aliases":["fluctuon","fluctuons"]},
   {"id":"fibonacci-anyon","name":"fibonacci anyon","symbol":"Aꜰ","category":"Quasiparticle or collective excitation"},
   {"id":"fracton","name":"fracton","symbol":"Fr","category":"Quasiparticle or collective excitation"},
   {"id":"subdimensional-fracton","name":"fracton (subdimensional particle)","symbol":"Frₛ","category":"Quasiparticle or collective excitation","aliases":["subdimensional fracton","subdimensional particle"]},
@@ -416,7 +417,7 @@ const particles=[
   {"id":"neutrino","name":"neutrino","symbol":"ν","category":"Lepton","chargeThirds":0,"aliases":["neutrinos","ν"]},
   {"id":"neutron","name":"neutron","symbol":"n⁰","category":"Baryon","chargeThirds":0,"aliases":["neutrons","n⁰"]},
   {"id":"neutronium","name":"neutronium","symbol":"nₓ","category":"Hypothetical particle","chargeThirds":0},
-  {"id":"non-abelian-anyon","name":"non abelian anyon","symbol":"Aɴ","category":"Quasiparticle or collective excitation","aliases":["nonabelian anyon"]},
+  {"id":"non-abelian-anyon","name":"non abelian anyon","symbol":"Aɴ","category":"Quasiparticle or collective excitation","aliases":["nonabelian anyon","nonabelion","nonabelions"]},
   {"id":"nucleon","name":"nucleon","symbol":"N","category":"Baryon","aliases":["nucleons"]},
   {"id":"odderon","name":"odderon","symbol":"𝕆","category":"Hypothetical particle","aliases":["odderons"]},
   {"id":"oh-my-god-particle","name":"oh-my-god particle","symbol":"OMG","category":"Cosmic-ray event","aliases":["oh my god particle"]},
@@ -596,7 +597,7 @@ const particles=[
   {"id":"upsilon-4s","name":"upsilon 4s","symbol":"Υ(4S)","category":"Meson","chargeThirds":0,"aliases":["upsilon(4s)"]},
   {"id":"upsilon-meson","name":"upsilon meson","symbol":"Υ","category":"Meson","chargeThirds":0,"aliases":["upsilon"]},
   {"id":"valentines-day-monopole","name":"valentine's day monopole","symbol":"Mᵥ","category":"Historical or proposed interpretation","aliases":["valentines day monopole"]},
-  {"id":"vibrational-polariton","name":"vibrational polariton","symbol":"VP","category":"Quasiparticle or collective excitation"},
+  {"id":"vibrational-polariton","name":"vibrational polariton","symbol":"VP","category":"Quasiparticle or collective excitation","aliases":["vibropolariton","vibropolaritons"]},
   {"id":"virtual-black-hole","name":"virtual black hole","symbol":"vBH","category":"Hypothetical particle","aliases":["virtual black holes"]},
   {"id":"vison","name":"vison","symbol":"Vis","category":"Quasiparticle or collective excitation"},
   {"id":"w-boson","name":"w boson","symbol":"W","category":"Boson","aliases":["W bosons","W±","w bosons","w±"]},
@@ -634,7 +635,9 @@ const particles=[
 const key=s=>s.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
 const names=new Map(particles.map(p=>[key(p.name),p]));
 const aliases=new Map();
-const legacyStates=particles.filter(p=>p.id==='hookium'||p.category==='Meson'&&p.aliases?.some(a=>/\(\d/.test(a)));
+// Additional names from arXiv 1912.05280, cond-mat/0610583 and 2107.05708.
+const distinctAliases=new Set(['hookium','ferron','non-abelian-anyon','vibrational-polariton']);
+const legacyStates=particles.filter(p=>distinctAliases.has(p.id)||p.category==='Meson'&&p.aliases?.some(a=>/\(\d/.test(a)));
 for(const p of [...rays,...namedParticles,...legacyStates]){
   for(const alias of p.aliases||[]){
     const k=key(alias);

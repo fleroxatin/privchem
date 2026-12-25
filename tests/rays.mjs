@@ -1,12 +1,38 @@
 import assert from 'node:assert/strict';
 import particles,{rays,particleByName} from '../data/particles.js';
+import {particleEntries,lightEntries} from '../data/research-catalog.js?v=1';
 import {photonAt} from '../data/photons.js';
 import {normalizeNames,plainTerminology} from '../name-spelling.js';
 import {recordMatcher} from '../record-match.js';
 import {createdRecords} from '../local-records.js';
 assert.equal(new Set(particles.map(p=>p.id)).size,particles.length);
 assert.equal(new Set(particles.map(p=>p.name)).size,particles.length);
-assert.ok(rays.length>=237);
+assert.ok(rays.length>=705);
+assert.ok(particleEntries.length>=420);
+assert.ok(lightEntries.length>=468);
+const symbolKey=s=>s.normalize('NFKC').toLowerCase();
+const counts=new Map();
+for(const p of particles){
+ const key=symbolKey(p.symbol);
+ counts.set(key,(counts.get(key)||0)+1);
+}
+for(const entry of [...particleEntries,...lightEntries]){
+ assert.equal(particleByName(entry.name),entry,entry.name);
+ assert.equal(rays.includes(entry),lightEntries.includes(entry),entry.name);
+ assert.ok(entry.description,entry.name);
+ if(entry.reference)assert.equal(new URL(entry.reference).protocol,'https:',entry.name);
+ assert.equal(counts.get(symbolKey(entry.symbol)),1,entry.symbol);
+ for(const alias of entry.aliases)assert.equal(particleByName(alias),entry,alias);
+}
+assert.equal(particleByName('tetron').id,'tetron');
+assert.equal(particleByName('suris tetron').id,'suris-tetron');
+assert.equal(particleByName('photoelectrons').id,'photoelectric-ray');
+assert.equal(particleByName('planck radiation').id,'planck-ray');
+assert.equal(particleByName('whitleron').name,'whistleron');
+for(const [alias,id] of [['nonabelion','non-abelian-anyon'],['vibropolariton','vibrational-polariton'],
+ ['fluctuon','ferron'],['s-rays','sagnac-ray'],['quintexcitons','pentaexciton']]){
+ assert.equal(particleByName(alias)?.id,id,alias);
+}
 for(const name of ['anchoron','binaron','celeston','spectron','simulton','similariton','propagon','collexon','axiflavon']){
  const p=particleByName(name);
  assert.equal(p.name,name);

@@ -36,7 +36,7 @@ group('Particle radiation',[
   ['secondary-cathode-ray','secondary cathode rays','e₂⁻','An older term for electrons released when a primary beam strikes matter.',[],-3],
   ['corpuscular-ray','corpuscular rays','Cp','Historical term for streams of material particles.',['corpuscular radiation']],
   ['secondary-corpuscular-ray','secondary corpuscular rays','Cp₂','Particles produced through interactions of primary radiation.'],
-  ['photoelectric-ray','photoelectric rays','eₚ⁻','Here used for electrons emitted when light releases them from matter.',['photoelectrons'],-3],
+  ['photoelectric-ray','photoelectric rays','eₚ⁻','Here used for electrons emitted when light releases them from matter.',['photoelectrons','photoelectron'],-3],
   ['auger-electrons','auger electrons','eₐ⁻','Electrons ejected when an atom relaxes after an inner-shell vacancy forms.',['auger rays'],-3],
 ]);
 
