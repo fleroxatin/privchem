@@ -291,6 +291,58 @@ const name=(await calculate(ion)).systematicName;
 assert.equal(name,'pyrrolidine-1-carboxylate');
 assert.equal(canonical((await parse(name)).smiles),canonical(ion));
 
+// The e-amide variant in Create. Its elemental formula and mass also fit
+// positional isomers. Check which nitrogen and which axial ligand are present.
+const cobalamin='[H][C@]12[C@H](CC(N)=O)[C@@]3(C)CCC(=O)NC[C@@H](C)OP(=O)([O-])'+
+ 'O[C@H]4[C@@H](O)[C@H](O[C@@H]4CO)n4c[n+](c5cc(C)c(C)cc54)[Co-3]456([CH3])'+
+ '[N]1C3=C(C)C1=[N+]4C(=CC3=[N+]5C(=C(C)C4=[N+]6[C@]2(C)[C@@](C)(CC(N)=O)'+
+ '[C@@H]4CCC(N)=O)[C@@](C)(CC(N)=O)[C@@H]3CCC(N)=O)C(C)(C)[C@@H]1CCC(=O)N';
+const substituted=cobalamin+'CCOCCO';
+const cobPrefix='Coα-[α-(5,6-dimethylbenzimidazolyl)]-Coβ-';
+const derivative=cobPrefix+'methyl-e-N-[2-(2-hydroxyethoxy)ethyl]cobamide';
+const parent=rd.get_mol(cobalamin);
+try{assert.equal(rd.get_inchikey_for_inchi(parent.get_inchi()),'JEWJRMKHSMTXPP-WZHZPDAFSA-L');}
+finally{parent.delete();}
+for(const [s,expected] of [
+ [substituted,derivative],
+ [cobalamin,cobPrefix+'methylcobamide'],
+ [cobalamin.replace('([CH3])','(C#N)'),cobPrefix+'cyanocobamide'],
+ [cobalamin.replace('([CH3])','(O)'),cobPrefix+'hydroxocobamide'],
+ [cobalamin.replace('CC(N)=O','CC(NCCOCCO)=O'),derivative.replace('-e-N-','-g-N-')],
+ [substituted.replace('CC(N)=O','CC(NCCO)=O'),derivative.replace(']cobamide',']-g-N-[2-hydroxyethyl]cobamide')]
+]){
+ const hit=await calculate(canonical(s));
+ normalizeNames(hit);
+ assert.equal(hit.systematicName,expected);
+ assert.match(hit.systematicNameSource,/semisystematic/);
+ assert.equal(hit.pubchemNameCid,undefined);
+ assert.equal(canonical((await parse(expected)).smiles),canonical(s));
+}
+for(const alias of ['e-N-[2-(2-hydroxyethoxy)ethyl]methylcobalamin',derivative.replaceAll('α','alpha').replace('β','beta')]){
+ assert.equal(canonical((await parse(alias)).smiles),canonical(substituted));
+}
+const flat=canonical(substituted.replaceAll('@',''));
+const sketchName=await calculate(flat);
+assert.match(sketchName.componentName,/stereochemistry unspecified/);
+assert.equal(sketchName.systematicName,undefined);
+assert.equal(canonical((await parse(sketchName.componentName)).smiles),flat);
+const withRay=await request({smiles:substituted,diagram:{particles:[{name:'wisterium rays'}]}});
+assert.equal(withRay.componentName,derivative+';wisterium rays');
+const imported=await parse(withRay.componentName);
+assert.equal(canonical(imported.smiles),canonical(substituted));
+assert.equal(imported.free[0].kind,'wisterium-ray');
+for(const changed of [
+ substituted.replace('[C@@H]1CCC(=O)','[C@H]1CCC(=O)'),
+ substituted.replace('([CH3])','([13CH3])'),
+ substituted.replace('n4c[n+]','n4c(C)[n+]'),
+ substituted.replace('O[C@H]4','OC4')
+]){
+ const name=await calculate(changed);
+ assert.notEqual(name.systematicName,derivative);
+ assert.notEqual(name.componentName,sketchName.componentName);
+}
+console.log('Corrinoid side chains, cobalt ligands, stereochemistry and name import passed.');
+
 const cobalt='[Co]1(CCNCC1)Cl.O';
 const mixed=await calculate(cobalt);
 assert.equal(mixed.structureLabel,undefined);

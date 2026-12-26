@@ -1,6 +1,6 @@
 // Shared by all input modes and the saved-record repair path.
 import {normalizeNames,iupacSpelling,modernName} from './name-spelling.js';
-export const namingVersion='names22';
+export const namingVersion='names23';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){
@@ -64,4 +64,4 @@ export function refreshedFields(record,next){
   if(old&&record.name===old&&!record.catalogEntry&&fresh)fields.name=fresh;
   return fields;
 }
-export const noName='No IUPAC name is available for this structure yet.';
+export const noName='PrivChem could read this structure but couldn’t verify a name for the whole molecule.';

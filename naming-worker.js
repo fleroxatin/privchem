@@ -103,7 +103,18 @@ async function compute({smiles,diagram,input}){
   const bonds=diagram.bonds.map(b=>({a:ids.get(b.a),b:ids.get(b.b),order:b.style==='dative'?9:b.order}));
   try{smiles=smilesFor(rd,{atoms,bonds});}catch{return {};}
  }
+ // A cobalt corrinoid can contain five coordinated nitrogens and a
+ // stereospecific nucleotide loop. Match it before simple metal ligands.
+ const corrinoids=(input?/cobalamin|cobamide/i.test(input):smiles?.includes('[Co')&&smiles.includes('P'))?
+  await load('corrinoids.js'):null;
+ const corrinoid=input&&corrinoids?.corrinoidSmiles(input);
+ if(corrinoid)return {smiles:corrinoid};
  const special=s=>{
+  if(corrinoids&&s.includes('[Co')&&s.includes('P')&&!s.includes('.')){
+   const hit=corrinoids.corrinoidName(rd,s);
+   if(hit)return hit.flat?asGame(hit.name,'PrivChem · corrinoid connectivity, stereochemistry unspecified'):
+    asName(hit.name,'PrivChem · semisystematic corrinoid name checked with RDKit');
+  }
   const c=cage(s);
   if(c)return asName(c,'PrivChem · exact cage structure');
   const metal=coordination(s);
@@ -137,7 +148,7 @@ async function compute({smiles,diagram,input}){
    if(large)return large;
    const hydride=parseIsotopeHydride(name,rd);
    if(hydride)return hydride;
-   const s=readFragment(name)||readFragment(pubchemTerms(name))||cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||heterocycleSmiles(rd,name);
+   const s=corrinoids?.corrinoidSmiles(name)||readFragment(name)||readFragment(pubchemTerms(name))||cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||heterocycleSmiles(rd,name);
    if(s)return {smiles:s};
    const halide=parseAcylHalide(name,rd)||parseElementHalide(name,rd);
    if(halide)return halide;

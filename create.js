@@ -614,7 +614,12 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       find('.cr-results code').textContent=diagramOnly?[record.drawingLabels,record.particleComposition].filter(Boolean).join('; '):parsed.smiles;
       find('[data-action="smiles"]').hidden=find('[data-action="sketch"]').hidden=true;
       notify();
-      try{Object.assign(record,await calculateName(record));}catch{/* Keep the structure available without a name. */}
+      let nameProblem='',lookupProblem='';
+      try{Object.assign(record,await calculateName(record));}
+      catch(err){
+        nameProblem=err.message==='Local naming timed out.'?
+          'Local naming timed out. Try the preview again.':'Local naming failed. Reload the page and try again.';
+      }
       if(!current())return;
       if(prefer.checked&&!diagramOnly&&record.smiles&&!record.pubchemNameCid){
         find('.cr-name strong').textContent='Checking PubChem…';
@@ -623,15 +628,18 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           const hit=await lookupName(record.smiles,{signal:AbortSignal.any([lookup.signal,AbortSignal.timeout(5000)])});
           if(!current())return;
           if(hit)installName(record,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});
+          else lookupProblem='PubChem returned no exact match with a name.';
         }catch{
           if(!current())return;
-          importNote='PubChem could not be reached. Showing the local calculation.';
+          lookupProblem='The PubChem lookup failed.';
+          if(record.systematicName||record.componentName)importNote=lookupProblem+' Showing the local calculation.';
         }
       }
       const calculated=record.systematicName||record.componentName;
       find('.cr-name strong').textContent='IUPAC name';
-      find('.cr-name div').textContent=calculated||noName;
-      find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||'';
+      find('.cr-name div').textContent=calculated||nameProblem||noName;
+      const hint=!diagramOnly&&record.smiles&&!prefer.checked?'Enable “Prefer PubChem IUPAC names” to check for an exact match.':'';
+      find('.cr-name small').textContent=calculated?record.systematicNameSource||record.componentNameSource||'':lookupProblem||hint;
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
       props={...record,defaultName:(parsed.large?shortRingTitle(calculated):calculated)||suggested};
       publish.disabled=save.disabled=saving;
