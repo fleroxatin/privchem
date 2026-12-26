@@ -103,18 +103,13 @@ async function compute({smiles,diagram,input}){
   const bonds=diagram.bonds.map(b=>({a:ids.get(b.a),b:ids.get(b.b),order:b.style==='dative'?9:b.order}));
   try{smiles=smilesFor(rd,{atoms,bonds});}catch{return {};}
  }
- // A cobalt corrinoid can contain five coordinated nitrogens and a
- // stereospecific nucleotide loop. Match it before simple metal ligands.
+ // Retain the old short names for imports. Structure-based output needs
+ // the OPSIN parser below to check the fully numbered cobalt ring system.
  const corrinoids=(input?/cobalamin|cobamide/i.test(input):smiles?.includes('[Co')&&smiles.includes('P'))?
   await load('corrinoids.js'):null;
  const corrinoid=input&&corrinoids?.corrinoidSmiles(input);
  if(corrinoid)return {smiles:corrinoid};
  const special=s=>{
-  if(corrinoids&&s.includes('[Co')&&s.includes('P')&&!s.includes('.')){
-   const hit=corrinoids.corrinoidName(rd,s);
-   if(hit)return hit.flat?asGame(hit.name,'PrivChem · corrinoid connectivity, stereochemistry unspecified'):
-    asName(hit.name,'PrivChem · semisystematic corrinoid name checked with RDKit');
-  }
   const c=cage(s);
   if(c)return asName(c,'PrivChem · exact cage structure');
   const metal=coordination(s);
@@ -221,6 +216,10 @@ async function compute({smiles,diagram,input}){
   if(s==='[CH2]')return asName('methanediyl','PrivChem · exact radical structure');
   const known=s&&s!==smiles&&(numerical(s)||lookupFragment(rd,s)||special(s));
   if(known)return known;
+  if(corrinoids&&s?.includes('[Co')&&s.includes('P')&&!s.includes('.')){
+   const name=corrinoids.corrinoidName(rd,s,parse);
+   if(name)return asName(name,'PrivChem · systematic name checked with OPSIN and RDKit');
+  }
   const atomic=extended.atomName({smiles:s,diagram:d});
   if(atomic)return (atomic.fictional?asGame:asName)(atomic.name,atomic.fictional?exclusive:'PrivChem · element and ion names');
   const halide=acylHalideName({smiles:s,diagram:d},rd)||elementHalideName({smiles:s,diagram:d},rd);

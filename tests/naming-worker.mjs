@@ -298,50 +298,51 @@ const cobalamin='[H][C@]12[C@H](CC(N)=O)[C@@]3(C)CCC(=O)NC[C@@H](C)OP(=O)([O-])'
  '[N]1C3=C(C)C1=[N+]4C(=CC3=[N+]5C(=C(C)C4=[N+]6[C@]2(C)[C@@](C)(CC(N)=O)'+
  '[C@@H]4CCC(N)=O)[C@@](C)(CC(N)=O)[C@@H]3CCC(N)=O)C(C)(C)[C@@H]1CCC(=O)N';
 const substituted=cobalamin+'CCOCCO';
-const cobPrefix='Coα-[α-(5,6-dimethylbenzimidazolyl)]-Coβ-';
-const derivative=cobPrefix+'methyl-e-N-[2-(2-hydroxyethoxy)ethyl]cobamide';
+const derivative='(10S,12R,13S,17R,23R,24R,25R,30S,35S,36S,40S,41S,42R,46R)-'+
+ '35,40-bis(2-carbamoylethyl)-24,36,41-tris(carbamoylmethyl)-46-hydroxy-30-[3-[2-(2-hydroxyethoxy)ethylamino]-3-oxopropyl]-'+
+ '12-(hydroxymethyl)-1,5,6,17,23,28,31,31,36,38,41,42-dodecamethyl-15,20-dioxo-11,14,16-trioxa-'+
+ '2λ⁵,9,19,26,43λ⁵,44λ⁵,45λ⁵-heptaaza-15λ⁵-phospha-1-cobaltadodecacyclo'+
+ '[27.14.1.1^1,34.1^2,9.1^10,13.0^1,26.0^3,8.0^23,27.0^25,42.0^32,44.0^39,43.0^37,45]'+
+ 'heptatetraconta-2(47),3,5,7,27,29(44),32,34(45),37,39(43)-decaene-2,43,44,45-tetrakis(ylium)-1,1,1-triuid-15-olate';
 const parent=rd.get_mol(cobalamin);
 try{assert.equal(rd.get_inchikey_for_inchi(parent.get_inchi()),'JEWJRMKHSMTXPP-WZHZPDAFSA-L');}
 finally{parent.delete();}
+const flat=canonical(substituted.replaceAll('@',''));
 for(const [s,expected] of [
  [substituted,derivative],
- [cobalamin,cobPrefix+'methylcobamide'],
- [cobalamin.replace('([CH3])','(C#N)'),cobPrefix+'cyanocobamide'],
- [cobalamin.replace('([CH3])','(O)'),cobPrefix+'hydroxocobamide'],
- [cobalamin.replace('CC(N)=O','CC(NCCOCCO)=O'),derivative.replace('-e-N-','-g-N-')],
- [substituted.replace('CC(N)=O','CC(NCCO)=O'),derivative.replace(']cobamide',']-g-N-[2-hydroxyethyl]cobamide')]
+ [flat,derivative.slice(derivative.indexOf('35,40-bis'))],
+ [cobalamin,'30,35,40-tris(2-carbamoylethyl)'],
+ [cobalamin.replace('([CH3])','(C#N)'),'-1-cyano-46-hydroxy-'],
+ [cobalamin.replace('([CH3])','(O)'),'-1,46-dihydroxy-'],
+ [cobalamin.replace('CC(N)=O','CC(NCCOCCO)=O'),'-24-[2-[2-(2-hydroxyethoxy)ethylamino]-2-oxoethyl]-'],
+ [substituted.replace('CC(N)=O','CC(NCCO)=O'),'-24-[2-(2-hydroxyethylamino)-2-oxoethyl]-'],
+ [substituted.replace('[C@@H]1CCC(=O)','[C@H]1CCC(=O)'),derivative.replace('30S','30R')],
+ [substituted.replace('O[C@H]4','OC4'),derivative.replace('13S,','')],
+ [substituted.replace('n4c[n+]','n4c(C)[n+]'),',42,47-tridecamethyl-']
 ]){
  const hit=await calculate(canonical(s));
  normalizeNames(hit);
- assert.equal(hit.systematicName,expected);
- assert.match(hit.systematicNameSource,/semisystematic/);
+ assert.match(hit.systematicName,/1-cobaltadodecacyclo\[/);
+ assert.doesNotMatch(hit.systematicName,/cobamide|cobalamin/i);
+ if(expected.includes('cobaltadodecacyclo'))assert.equal(hit.systematicName,expected);
+ else assert.ok(hit.systematicName.includes(expected));
+ assert.match(hit.systematicNameSource,/OPSIN and RDKit/);
  assert.equal(hit.pubchemNameCid,undefined);
- assert.equal(canonical((await parse(expected)).smiles),canonical(s));
+ assert.equal(canonical((await parse(hit.systematicName)).smiles),canonical(s));
 }
-for(const alias of ['e-N-[2-(2-hydroxyethoxy)ethyl]methylcobalamin',derivative.replaceAll('α','alpha').replace('β','beta')]){
+const legacy='Coα-[α-(5,6-dimethylbenzimidazolyl)]-Coβ-methyl-e-N-[2-(2-hydroxyethoxy)ethyl]cobamide';
+for(const alias of ['e-N-[2-(2-hydroxyethoxy)ethyl]methylcobalamin',legacy,legacy.replaceAll('α','alpha').replace('β','beta')]){
  assert.equal(canonical((await parse(alias)).smiles),canonical(substituted));
 }
-const flat=canonical(substituted.replaceAll('@',''));
-const sketchName=await calculate(flat);
-assert.match(sketchName.componentName,/stereochemistry unspecified/);
-assert.equal(sketchName.systematicName,undefined);
-assert.equal(canonical((await parse(sketchName.componentName)).smiles),flat);
 const withRay=await request({smiles:substituted,diagram:{particles:[{name:'wisterium rays'}]}});
 assert.equal(withRay.componentName,derivative+';wisterium rays');
 const imported=await parse(withRay.componentName);
 assert.equal(canonical(imported.smiles),canonical(substituted));
 assert.equal(imported.free[0].kind,'wisterium-ray');
-for(const changed of [
- substituted.replace('[C@@H]1CCC(=O)','[C@H]1CCC(=O)'),
- substituted.replace('([CH3])','([13CH3])'),
- substituted.replace('n4c[n+]','n4c(C)[n+]'),
- substituted.replace('O[C@H]4','OC4')
-]){
- const name=await calculate(changed);
- assert.notEqual(name.systematicName,derivative);
- assert.notEqual(name.componentName,sketchName.componentName);
-}
-console.log('Corrinoid side chains, cobalt ligands, stereochemistry and name import passed.');
+// Never drop an isotope to make the round trip succeed.
+const isotope=await calculate(substituted.replace('([CH3])','([13CH3])'));
+assert.notEqual(isotope.systematicName,derivative);
+console.log('Systematic bonded cobalt names, side chains, stereo and legacy imports passed.');
 
 const cobalt='[Co]1(CCNCC1)Cl.O';
 const mixed=await calculate(cobalt);
