@@ -397,6 +397,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
               <summary>Large numerical prefixes</summary>
               <p>Use hecta for 100 and kilia or kilo for 1,000. PrivChem also accepts mega, giga, tera, peta, exa, zetta, yotta, ronna and quetta. Each step multiplies the count by 1,000.</p>
               <p>Try <b>megane</b> for a million-carbon chain, <b>gig-2-ene</b> for a double bond at carbon 2, or <b>teramethylcycloterane</b> for a ring with one methyl group per carbon.</p>
+              <p>Use <b>decakilane</b> for a 10,000-carbon chain. Use <b>megakisoxygen</b> to count a million oxygen atoms without specifying bonds.</p>
             </details>
             <button class="cr-primary" data-action="import">Import name</button>
           </div>
@@ -539,16 +540,19 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     find('.cr-name strong').textContent='IUPAC name';
     find('.cr-name div').textContent=systematicName;
     find('.cr-name small').textContent=systematicNameSource;
-    count.textContent=BigInt(compact.backbone).toLocaleString('en-US')+' carbons in the '+(compact.ring?'ring':'chain');
-    const weight=compact.weight>=1e12?compact.weight.toExponential(5):compact.weight.toFixed(3);
-    const output=[formula,weight+' g/mol','0'];
-    result.querySelectorAll('dt').forEach((el,i)=>el.textContent=['Formula','Molecular weight','Charge'][i]);
+    count.textContent=compact.element?BigInt(compact.atoms).toLocaleString('en-US')+' '+compact.element+' atoms':
+      BigInt(compact.backbone).toLocaleString('en-US')+' carbons in the '+(compact.ring?'ring':'chain');
+    const weight=Number.isFinite(compact.weight)?
+      (compact.weight>=1e12?compact.weight.toExponential(5):compact.weight.toFixed(3))+' g/mol':'Unavailable';
+    const output=[formula,weight,'0'];
+    result.querySelectorAll('dt').forEach((el,i)=>el.textContent=['Formula',compact.element?'Formula weight':'Molecular weight','Charge'][i]);
     result.querySelectorAll('dd').forEach((el,i)=>el.textContent=output[i]);
     find('.cr-results .cr-heading').textContent='Compact notation';
     find('.cr-results code').textContent=compact.notation;
     find('[data-action="smiles"]').hidden=find('[data-action="sketch"]').hidden=true;
     title.placeholder='Defaults to '+systematicName;
-    props={systematicName,systematicNameSource,formula,compact,defaultName:systematicName};
+    props={systematicName,systematicNameSource,formula,compact,defaultName:systematicName,
+      ...(compact.element?{recordType:'Element count'}:{})};
     save.disabled=updating||saving;
     const hint=updating?'This compact preview cannot replace a published structure.':
       'Save this as a draft in this browser. Drawing and publishing require an expanded structure.';

@@ -74,13 +74,14 @@ function combine(records){
  return asName(text,'PrivChem · named separately from each connected structure');
 }
 async function compute({smiles,diagram,input}){
- const [rd,cages,coord,extended,{elements}]=await tools;
+ const [rd,cages,coord,extended,catalog]=await tools;
+ const {elements}=catalog;
  const canonical=s=>withMol(rd,s,m=>m.get_smiles());
  const cage=s=>cages.cageName(rd,s);
  const coordination=s=>coord.coordinationName(rd,s);
  const particles=Array.isArray(diagram?.particles)?diagram.particles.map(p=>p.name):[];
  if(!input&&!smiles&&!diagram?.atoms?.length)return particles.length?asGame(particles.join(';'),parts):{};
- const {largeStructure,largeInfo}=await load('numbers.js');
+ const {largeStructure,largeInfo,repeatedElement}=await load('numbers.js');
  const {alkylDiagram,alkylName}=await load('fictional-alkyl.js');
  const {parseIsotopeHydride,isotopeHydrideName}=await load('isotope-hydrides.js');
  const {lookupFragment,readFragment}=await load('fragment-names.js');
@@ -89,7 +90,8 @@ async function compute({smiles,diagram,input}){
  // names before the salt parser can add the cation's usual charge.
  const singleAtom=name=>/^[a-z]+$/i.test(name)&&extended.parseExtendedName(name);
  if(input){
-  const parsed=singleAtom(input)||largeStructure(input)||alkylDiagram(input);
+  const parsed=singleAtom(input)||largeStructure(input)||repeatedElement(input,catalog,
+   token=>withMol(rd,token,mol=>JSON.parse(mol.get_descriptors()).amw))||alkylDiagram(input);
   if(parsed)return parsed;
   // Resolve complete names (including salts and hydrates) before splitting.
   const known=readFragment(input)||readFragment(pubchemTerms(input));

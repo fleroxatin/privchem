@@ -1,5 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {largeName,largeStructure,largeInfo,largeSketchSmiles,multiplier,readMultiplier,shortRingTitle} from '../numbers.js';
+import {repeatedElement} from '../numbers.js';
+import * as catalog from '../data/elements.js';
 import {largeSketch,drawLarge} from '../large-layout.js';
 const prefixes=new Set();
 for(let n=1;n<=9999;n++)prefixes.add(multiplier(n));
@@ -71,3 +73,14 @@ for(const invalid of ['mega-1,2-diyne','megadiene','1,1,1-trimethylcyclomegane',
  '1,1000001-dichloromegane','gigamethylcyclomegane','megachlorocyclomegyne','ter-1-en-1-yne',
  'quetta-9999999999999999999999999999999-ene','hexane','cyclohexaheptaene'])assert.equal(largeStructure(invalid),null,invalid);
 console.log('Checked extended names, exact counts, compact structures and valence.');
+for(const entry of [...catalog.elements,...catalog.isotopes]){
+ const r=repeatedElement('megakis'+entry.name,catalog,()=>null);
+ assert.equal(r.compact.element,entry.name);
+ assert.equal(r.compact.number,entry.number);
+ assert.equal(r.compact.isotope,entry.mass||0);
+ assert.equal(r.compact.atoms,'1000000');
+ assert.equal(r.compact.backbone,undefined);
+}
+for(const bad of ['oxygen','dioxygen','megakis','megakis(oxygen','mega(oxygen))','megakisoxygene','megakisoxygen;oxygen']){
+ assert.equal(repeatedElement(bad,catalog,()=>null),null,bad);
+}

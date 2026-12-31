@@ -43,6 +43,10 @@ function updateName(data){
 function propertyRows(info,r){
  if(r.compact){
   const {backbone,carbons,hydrogens,atoms,heavyAtoms,ring}=r.compact;
+  if(r.compact.element)return row('Element or isotope',esc(r.compact.element))+
+   row('Atomic Number',esc(String(r.compact.number)))+
+   (r.compact.isotope?row('Mass Number',esc(String(r.compact.isotope))):'')+
+   row('Atom Count',esc(atoms))+row('Heavy Atom Count',esc(heavyAtoms));
   return row('Backbone Carbon Count',esc(backbone))+row('Carbon Count',esc(carbons))+
    row('Hydrogen Count',esc(hydrogens))+row('Heavy Atom Count',esc(heavyAtoms))+
    row('Atom Count',esc(atoms))+row('Ring Count',ring?'1':'0');
@@ -86,11 +90,11 @@ async function display(r){
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
  row('Structure'+scope,r.compact?'<a href="'+link('Structure-2D')+'">'+esc(r.compact.notation||r.formula)+'</a>':
   '<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D Conformer</a>':'')+'</div>')+
- row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula'+scope,formula(r.formula))+
+ row(r.compact?.element?'Formula':r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula'+scope,formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
  row('IUPAC name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
  row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
- row('Molecular Weight'+scope,'<span id="weight">Calculating…</span>')+
+ row(r.compact?.element?'Formula Weight':'Molecular Weight'+scope,'<span id="weight">Calculating…</span>')+
  row(mixed?'Free particle':'Particle Composition',esc(r.particleComposition))+
  row('Date Created',esc(created))+
  row('Description',desc)+'</tbody></table>'+
@@ -106,7 +110,7 @@ async function display(r){
  section(2,...sections[2])+section(3,'Computed-Descriptors','2.1 Computed Descriptors')+
  '<div id="name-details"></div>'+(chemical&&!mixed&&(!name.name||name.custom)?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
  (mixed?'<p class="source">The following chemical identifiers describe the molecular part only.</p>':'')+
- '<div id="identifiers"></div>'+section(3,'Molecular-Formula','2.2 Molecular Formula'+scope)+'<p>'+ (formula(r.formula)||esc(r.particleComposition)||'No chemical formula recorded')+'</p>'+
+ '<div id="identifiers"></div>'+section(3,'Molecular-Formula',r.compact?.element?'2.2 Formula':'2.2 Molecular Formula'+scope)+'<p>'+ (formula(r.formula)||esc(r.particleComposition)||'No chemical formula recorded')+'</p>'+
  (r.composition&&!name.name?item('Composition','Elemental composition',r.composition,'Atom counts only. The structure is shown above.'):'')+
  (r.inventory&&r.inventory!==r.formula?'<p class="source">Original drawing inventory · '+formula(r.inventory)+'</p>':'')+
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+

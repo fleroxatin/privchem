@@ -54,6 +54,37 @@ export function readMultiplier(word){
  return rest&&rest<1000?total+BigInt(rest):null;
 }
 
+// An element count describes an inventory only. Never infer a chain,
+// oxygen pairs or implicit hydrogen from a multiplying prefix.
+export function repeatedElement(input,{elements,isotopes,unknownMass},atomicWeight){
+ if(typeof input!=='string')return null;
+ const text=input.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
+ if(!/^[a-z][a-z ()-]*$/.test(text))return null;
+ const name=text.replace(/[\s-]+/g,'');
+ for(const entry of [...elements,...isotopes]){
+  for(const atomName of [entry.name,...entry.aliases||[]]){
+   const suffix=name.endsWith('('+atomName+')')?'('+atomName+')':atomName;
+   if(!name.endsWith(suffix)||name===suffix)continue;
+   const prefix=name.slice(0,-suffix.length),kis=prefix.endsWith('kis');
+   const n=readMultiplier(kis?prefix.slice(0,-3):prefix);
+   // Keep ordinary molecule names, including dioxygen, on the graph path.
+   if(!n||n<4n||(!kis&&n<100n))continue;
+   const {number,mass}=entry;
+   const symbol=elements[number-1].symbol,token='['+(mass||'')+symbol+']';
+   const amw=unknownMass(number,mass)?null:atomicWeight(token);
+   const count=String(n);
+   return {
+    systematicName:multiplier(n)+(kis?'kis':'')+entry.name,
+    systematicNameSource:'PrivChem element count · bonds unspecified',
+    formula:symbol+count,
+    compact:{element:entry.name,number,isotope:mass||0,atoms:count,heavyAtoms:number===1?'0':count,
+     notation:count+' × '+token,weight:Number.isFinite(amw)&&amw>0?amw*Number(n):null}
+   };
+  }
+ }
+ return null;
+}
+
 const stem=n=>multiplier(n).replace(/[ao]$/,'');
 function readStem(part){
  // Accept full prefixes (megaane, kiloane) and elided stems (megane, kilane).
