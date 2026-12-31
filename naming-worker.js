@@ -119,7 +119,7 @@ async function compute({smiles,diagram,input}){
  const mixed=hit=>particles.length?combine([hit,...particles.map(p=>asGame(p))]):hit;
  const numerical=s=>{
   const info=largeInfo(s);
-  return info&&asName(info.name,'PrivChem · numerical prefixes and carbon backbone');
+  return info&&asName(info.name,info.branches.length>9999?'PrivChem large-number extension':'PrivChem · numerical prefixes and carbon backbone');
  };
  const known=smiles&&!input&&(numerical(smiles)||lookupFragment(rd,smiles)||special(smiles));
  if(known)return mixed(known);
@@ -177,7 +177,8 @@ async function compute({smiles,diagram,input}){
    if(single||structures.length===1)return single;
   }
   const parsed=structures.map(read);
-  if(parsed.some(r=>!r))return null;
+  // A compact backbone has no atom array to merge into a drawing.
+  if(parsed.some(r=>!r||r.compact))return null;
   if(parsed.length===1&&parsed[0].diagram)return {...parsed[0],free};
   if(parsed.some(r=>r.diagram))return {pieces:parsed,free};
   if(!parsed.every(r=>r.smiles))return null;

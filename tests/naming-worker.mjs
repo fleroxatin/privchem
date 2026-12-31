@@ -35,6 +35,13 @@ async function request(data){
 }
 const parse=input=>request({input});
 const calculate=smiles=>request({smiles});
+assert.equal((await parse('megane')).formula,'C1000000H2000002');
+assert.equal((await parse('gig-2-ene')).compact.backbone,'1000000000');
+assert.equal((await parse('kilane')).smiles,'C'.repeat(1000));
+assert.equal((await calculate('C'.repeat(10000))).systematicName,'decakilane');
+assert.equal(await parse('megane;electron'),null);
+assert.equal(await parse('megane;ethane'),null);
+assert.equal(await parse('megane;newtonium'),null);
 function canonical(s){
  const mol=rd.get_mol(s);
  try{return mol.get_smiles();}finally{mol.delete();}

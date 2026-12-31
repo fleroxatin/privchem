@@ -2,7 +2,7 @@
 // numbers for fictional elements because some symbols have other meanings.
 import {elements} from './data/elements.js?v=isotopes5';
 import {halides} from './acyl-halides.js?v=names18';
-import {multiplier} from './numbers.js';
+import {multiplier,smallCount} from './numbers.js?v=scale1';
 import {checkSketch} from './structure-check.js';
 
 const byName=new Map(elements.map(e=>[e.name,e]));
@@ -11,16 +11,7 @@ const endings=new Map([...halides].map(([z,name])=>[name,byNumber.get(z)]));
 // The sketcher fills unused valences on organic parent atoms with H.
 // A C–X drawing represents CH3X. Only CX4 is a binary carbon halide.
 const filled=new Map([[5,3],[6,4],[7,3],[8,2],[14,4],[15,3],[16,2]]);
-const counts=new Map([['mono',1]]);
-function countOf(prefix){
- if(!prefix)return 1;
- while(!counts.has(prefix)){
-  const n=counts.size+1,key=multiplier(n);
-  if(!key)return null;
-  counts.set(key,n);
- }
- return counts.get(prefix);
-}
+const countOf=smallCount;
 function inspect(rd,smiles,fn){
  let mol;
  try{

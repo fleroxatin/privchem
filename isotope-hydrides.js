@@ -2,7 +2,7 @@
 // Treat the labelled hydrogens as explicit groups. "hydrido" preserves an
 // additional unlabelled H, so [1H][Mg] and [1H][MgH] remain distinct.
 import {elements,isotopes} from './data/elements.js?v=isotopes6';
-import {multiplier} from './numbers.js';
+import {multiplier,smallCount} from './numbers.js?v=scale1';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const labels=new Map(isotopes.map(i=>[i.number+':'+i.mass,i]));
@@ -12,17 +12,7 @@ for(const i of isotopes)for(const alias of i.aliases||[])parents.set(alias,i);
 const elsewhere=new Set([1,6,7,8,15,16]);
 const groups=['hydrido','protio','deuterio','tritio','tetrio','pentio','hexio','heptio','octio','enneio','decio'];
 const prefix=new RegExp('([a-z]*?)('+groups.join('|')+')','y');
-const counts=new Map([['',1]]);
-function countOf(word){
- // Share the numerical vocabulary with the chain parser. Only index the
- // multipliers we encounter, starting with the most common small counts.
- while(!counts.has(word)){
-  const n=counts.size+1,key=multiplier(n);
-  if(!key)return null;
-  counts.set(key,n);
- }
- return counts.get(word);
-}
+const countOf=smallCount;
 function withMol(rd,text,fn){
  let mol;
  try{

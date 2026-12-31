@@ -32,6 +32,10 @@
 .creator .cr-name{margin:8px 0 16px;overflow-wrap:anywhere}
 .creator .cr-name div{font-size:17px;line-height:1.35;margin:4px 0}
 .creator .cr-name small{color:#57626a}
+.creator .cr-scales{font-size:14px;margin:12px 0}
+.creator .cr-scales summary{cursor:pointer;color:var(--cr-primary);font-weight:600}
+.creator .cr-count{padding:12px 0;border-top:1px solid var(--cr-line);font-weight:600;overflow-wrap:anywhere}
+.creator .cr-count:not([hidden])+dl>div:first-child{flex-basis:100%}
 .creator .cr-preference{margin-top:18px}
 .creator .cr-preference label{display:flex;align-items:center;gap:9px;cursor:pointer}
 .creator .cr-preference label input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--accent)}

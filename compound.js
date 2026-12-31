@@ -41,6 +41,12 @@ function updateName(data){
  $('#name-credit').textContent=data.source||'';
 }
 function propertyRows(info,r){
+ if(r.compact){
+  const {backbone,carbons,hydrogens,atoms,heavyAtoms,ring}=r.compact;
+  return row('Backbone Carbon Count',esc(backbone))+row('Carbon Count',esc(carbons))+
+   row('Hydrogen Count',esc(hydrogens))+row('Heavy Atom Count',esc(heavyAtoms))+
+   row('Atom Count',esc(atoms))+row('Ring Count',ring?'1':'0');
+ }
  if(!info){
   const n=r.diagram?.atoms?.length,b=r.diagram?.bonds?.length;
   const charge=r.chargeKnown===false?'Unspecified':r.chargeThirds%3?r.chargeThirds+'/3':r.charge;
@@ -68,6 +74,7 @@ async function display(r){
  const label=title+scope;
  const particleNote=mixed?'<p class="source">Free particle · '+esc(r.particleComposition)+'. The molecular view excludes this particle.</p>':'';
  const ownDraft=local&&canEdit(r);
+ const publishable=ownDraft&&!r.compact;
  const ownPublic=r.published&&r.canEdit&&!r.diagramInvalid;
  const editable=ownDraft||ownPublic;
  const editor=ownDraft?'local/'+r.local:ownPublic?'public/'+r.fid:r.fid;
@@ -77,7 +84,8 @@ async function display(r){
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
- row('Structure'+scope,'<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D Conformer</a>':'')+'</div>')+
+ row('Structure'+scope,r.compact?'<a href="'+link('Structure-2D')+'">'+esc(r.compact.notation||r.formula)+'</a>':
+  '<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D Conformer</a>':'')+'</div>')+
  row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula'+scope,formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
  row('IUPAC name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
@@ -87,11 +95,13 @@ async function display(r){
  row('Date Created',esc(created))+
  row('Description',desc)+'</tbody></table>'+
  '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+
- (ownDraft?'<button class="primary" id="publish-local">Publish to PrivChem</button>':'')+
+ (publishable?'<button class="primary" id="publish-local">Publish to PrivChem</button>':'')+
  ((editable||!local&&(chemical||r.published&&r.diagram))?'<a class="secondary" href="./#create/'+editor+'">'+icon('draw')+(editable?'Edit compound':'Create a copy')+'</a>':'')+
- '<a class="secondary" href="./#explore">Browse compounds</a></div>'+(ownDraft?'<p role="status" id="publication">Publishing checks for duplicates in PrivChem and sends the InChIKey to PubChem when available.</p>':'')+
- section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure'+scope)+particleNote+
- '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
+ '<a class="secondary" href="./#explore">Browse compounds</a></div>'+(publishable?'<p role="status" id="publication">Publishing checks for duplicates in PrivChem and sends the InChIKey to PubChem when available.</p>':'')+
+ section(2,...sections[1])+
+ (r.compact?item('Structure-2D','1.1 Compact notation',r.compact.notation||r.formula,'Large structures are saved as compact drafts in this browser.'):
+  section(3,'Structure-2D','1.1 2D Structure'+scope)+particleNote+
+  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>')+
  (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Conformer'+scope)+(particleNote||'<h4>3D Conformer of Parent</h4>')+'<div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate coordinates calculated in your browser. Drag to rotate, scroll to zoom, or double-click to reset.</p></div>':'')+
  section(2,...sections[2])+section(3,'Computed-Descriptors','2.1 Computed Descriptors')+
  '<div id="name-details"></div>'+(chemical&&!mixed&&(!name.name||name.custom)?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
@@ -100,7 +110,7 @@ async function display(r){
  (r.composition&&!name.name?item('Composition','Elemental composition',r.composition,'Atom counts only. The structure is shown above.'):'')+
  (r.inventory&&r.inventory!==r.formula?'<p class="source">Original drawing inventory · '+formula(r.inventory)+'</p>':'')+
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+
- section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties'+scope:'3.1 Recorded Properties')+
+ section(2,...sections[3])+section(3,'Computed-Properties',chemical||r.compact?'3.1 Computed Properties'+scope:'3.1 Recorded Properties')+
  '<div id="properties"></div>'+section(2,...sections[4])+'<table class="data"><tbody>'+row('Source',esc(origin(r)))+row('Record type',esc(r.recordType||'Compound'))+
  (r.expansion?row('Collection','<a href="./#explore/expansion">Expansion</a>')+row('Family',esc(r.family)):'')+
  row('Revision',r.revision)+row('Connectivity screening',r.expansion?'No full PubChem screening':esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
@@ -121,7 +131,7 @@ async function display(r){
  root.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.previousElementSibling.textContent,b.previousElementSibling);});
  let info,ids={};
  $('#export').onclick=()=>download({...r,...ids,...(name.name&&!name.custom?{systematicName:name.name,systematicNameSource:name.source}:{}),calculated:info},'privchem-'+(r.local||r.fid)+'.json');
- if(ownDraft)$('#publish-local').onclick=async e=>{
+ if(publishable)$('#publish-local').onclick=async e=>{
   const b=e.currentTarget,status=$('#publication');
   b.disabled=true;status.textContent='Checking for duplicates before publishing…';
   try{
@@ -154,7 +164,7 @@ async function display(r){
  }
  addEventListener('scroll',highlight,{passive:true});highlight();
  const thumb=$('#thumb'),large=$('#structure');
- try{
+ if(!r.compact)try{
   if(!chemical)throw Error();
   info=await draw(large,r.smiles,{label,lineWidth:2.3});
   await draw(thumb,r.smiles,{label,lineWidth:1.2,padding:.035});
@@ -179,16 +189,17 @@ async function display(r){
   }).catch(()=>document.querySelectorAll('.model').forEach(el=>el.hidden=true));
  }else document.querySelectorAll('.model').forEach(el=>el.hidden=true);
  if(r.unknownMass&&info){delete info.weight;delete info.exactMass;}
- $('#weight').parentElement.parentElement.hidden=!Number.isFinite(info?.weight);
- const engine=info?.large?'PrivChem':'RDKit';
- if(Number.isFinite(info?.weight))$('#weight').innerHTML=info.weight.toFixed(3)+' g/mol<small>Computed by '+engine+'</small>';
+ const weight=r.compact?.weight??info?.weight;
+ $('#weight').parentElement.parentElement.hidden=!Number.isFinite(weight);
+ const engine=info?.large||r.compact?'PrivChem':'RDKit';
+ if(Number.isFinite(weight))$('#weight').innerHTML=(weight>=1e12?weight.toExponential(5):weight.toFixed(3))+' g/mol<small>Computed by '+engine+'</small>';
  const props=propertyRows(info,r);
  $('#properties').innerHTML=props?'<table class="data"><tbody>'+props+'</tbody></table>'+(info?'<p class="source">Calculated locally by '+engine+(r.derived?' using inferred hydrogens':'')+'.</p>':''):'No computed molecular properties are available for this record.';
  $('#identifiers').innerHTML=item('InChI','2.1.2 InChI',ids.inchi||r.inchi,ids.inchi?'Calculated by RDKit':origin(r))+
  item('InChIKey','2.1.3 InChIKey',ids.inchiKey||r.inchiKey,ids.inchiKey?'Calculated by RDKit':origin(r))+
  item('SMILES','2.1.4 SMILES',r.smiles||r.originalSmiles,r.derived?'Derived from the saved drawing':origin(r))+
  (info?.smiles&&info.smiles!==r.smiles?item('Canonical-SMILES','2.1.5 Canonical SMILES',info.smiles,'Calculated by RDKit'):'');
- if(large.isConnected){
+ if(large?.isConnected){
   const view=large.parentElement;
   let factor=1;
   function resize(next){
@@ -203,7 +214,7 @@ async function display(r){
   $('#in').onclick=()=>resize(factor*2);
   $('#out').onclick=()=>resize(factor/2);
   $('#reset').onclick=()=>resize(1);
- }else $('.zoom').hidden=true;
+ }else if(large)$('.zoom').hidden=true;
  if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
  highlight();
 }

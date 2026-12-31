@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {largeName,largeStructure,largeInfo,largeSketchSmiles,multiplier,shortRingTitle} from '../numbers.js';
+import {largeName,largeStructure,largeInfo,largeSketchSmiles,multiplier,readMultiplier,shortRingTitle} from '../numbers.js';
 import {largeSketch,drawLarge} from '../large-layout.js';
 const prefixes=new Set();
 for(let n=1;n<=9999;n++)prefixes.add(multiplier(n));
@@ -33,3 +33,41 @@ for(const [name,formula] of [
  console.log(name,formula,'ok');
 }
 for(const bad of ['100-hectene','hecta-1,2-diyne','1,1,1-trimethylcyclohectane','0-hectyne','hectamethylcyclodictane','hecta-1,2-triene'])assert.equal(largeStructure(bad),null,bad);
+
+for(let n=1;n<=9999;n++)assert.equal(readMultiplier(multiplier(n)),BigInt(n));
+for(const alias of ['kilane','kiloane','kiliane'])assert.equal(largeStructure(alias).smiles,'C'.repeat(1000));
+assert.equal(largeStructure('kilomethylcyclokilane').smiles,largeStructure('kiliamethylcyclokiliane').smiles);
+assert.equal(largeInfo('C'.repeat(10000)).name,'decakilane');
+assert.equal(largeStructure('decakilane').smiles,'C'.repeat(10000));
+assert.equal(largeInfo(largeStructure('decakil-3-yne').smiles).formula,'C10000H19998');
+assert.equal(readMultiplier('hecto'),100n);
+assert.equal(readMultiplier('dimegatrikilo'),2003000n);
+assert.equal(readMultiplier('megagiga'),null);
+assert.equal(multiplier(Number.MAX_SAFE_INTEGER+1),null);
+for(const [i,scale] of ['mega','giga','tera','peta','exa','zetta','yotta','ronna','quetta'].entries()){
+ const n=10n**BigInt(6+i*3);
+ assert.equal(multiplier(n),scale);
+ const name=scale+'ne',record=largeStructure(name);
+ assert.equal(record.systematicName,name);
+ assert.equal(record.formula,'C'+n+'H'+(2n*n+2n));
+ assert.equal(record.smiles,undefined);
+ assert.equal(JSON.parse(JSON.stringify(record)).compact.atoms,String(3n*n+2n));
+ assert.equal(largeStructure('cyclo'+name).formula,'C'+n+'H'+(2n*n));
+ assert.equal(largeStructure(scale+'methylcyclo'+name).formula,'C'+(2n*n)+'H'+(4n*n));
+ assert.equal(largeStructure(scale+'-2-yne').formula,'C'+n+'H'+(2n*n-2n));
+ for(const count of [n+1n,n+2n,n+3219n,n*999n+998n])assert.equal(readMultiplier(multiplier(count)),count);
+}
+for(const [input,formula] of [
+ ['meg-1-en-4-yne','C1000000H1999996'],['mega-1,3-diene','C1000000H1999998'],
+ ['1,4-dibromomegane','C1000000H2000000Br2'],['gigafluorocyclogigane','C1000000000H1000000000F1000000000'],
+ ['cyclodimegamegaene','C2000000H2000000'],['megadi-1-ene','C1000002H2000004'],
+ ['2,2-dimethylterane','C1000000000002H2000000000006']
+]){
+ const result=largeStructure(input);
+ assert.equal(result?.formula,formula,input);
+ assert.equal(largeStructure(result.systematicName).formula,formula,input);
+}
+for(const invalid of ['mega-1,2-diyne','megadiene','1,1,1-trimethylcyclomegane','1000000-megene',
+ '1,1000001-dichloromegane','gigamethylcyclomegane','megachlorocyclomegyne','ter-1-en-1-yne',
+ 'quetta-9999999999999999999999999999999-ene','hexane','cyclohexaheptaene'])assert.equal(largeStructure(invalid),null,invalid);
+console.log('Checked extended names, exact counts, compact structures and valence.');

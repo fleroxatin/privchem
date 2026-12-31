@@ -63,7 +63,15 @@ function card(r){
  (mixed?'<div class="game-id">Free particle · '+esc(mixed)+'<br>Structure, formula and weight show the molecular part only.</div>':'')+
  '<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
  const canvas=el.querySelector('canvas');
- canvas.record=r;observer.observe(canvas);
+ if(r.compact){
+  const notation=document.createElement('span');
+  notation.className='fallback';
+  notation.style.overflowWrap='anywhere';
+  notation.textContent=r.compact.notation||r.formula;
+  canvas.replaceWith(notation);
+  const weight=r.compact.weight;
+  if(Number.isFinite(weight))el.querySelector('.weight').textContent=(weight>=1e12?weight.toExponential(5):weight.toFixed(2))+' g/mol';
+ }else{canvas.record=r;observer.observe(canvas);}
  return el;
 }
 async function paint(canvas){
@@ -259,7 +267,8 @@ async function render(path){
   await next();return;
  }
  if(isSaved){
-  if(mine.some(canEdit))$('#catalog-info').textContent='Open a draft to publish it under a public FID. Unpublished drafts stay in this browser.';
+  if(mine.some(r=>r.compact))$('#catalog-info').textContent='Compact drafts stay in this browser. Open a draft to view or edit it.';
+  else if(mine.some(canEdit))$('#catalog-info').textContent='Open a draft to publish it under a public FID. Unpublished drafts stay in this browser.';
   $('#backup').onclick=async()=>{
    const bookmarks=await Promise.all([...saved].map(id=>get(id).catch(()=>null)));
    if(bookmarks.includes(null))tell('Some bookmarks could only be exported as FIDs.');

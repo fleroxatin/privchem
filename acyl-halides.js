@@ -2,7 +2,7 @@
 // graph with a fluoride reference, then restore the actual element. No
 // fictional symbol is passed to RDKit or emitted as a real SMILES atom.
 import {elements} from './data/elements.js?v=isotopes5';
-import {multiplier} from './numbers.js';
+import {multiplier,smallCount} from './numbers.js?v=scale1';
 import {smilesFor} from './sketch-smiles.js';
 
 export const halides=new Map([[9,'fluoride'],[17,'chloride'],[35,'bromide'],[53,'iodide'],
@@ -11,15 +11,11 @@ const symbols=new Map(elements.map(e=>[e.number,e.symbol]));
 const roots=['','meth','eth','prop','but','pent','hex','hept','oct','non','dec','undec','dodec',
  'tridec','tetradec','pentadec','hexadec','heptadec','octadec','nonadec','icos'];
 const stem=n=>roots[n]||multiplier(n)?.slice(0,-1);
-const stems=new Map(roots.map((word,n)=>[word,n]));
-let nextStem=roots.length;
 function chainLength(word){
- while(!stems.has(word)){
-  const n=nextStem++;
-  if(!stem(n))return null;
-  stems.set(stem(n),n);
- }
- return stems.get(word);
+ const short=roots.indexOf(word);
+ if(short!==-1)return short;
+ const n=smallCount(word+'a');
+ return n>20?n:null;
 }
 const families=[
  ['formyl','O=CF','methanoyl'],

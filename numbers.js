@@ -5,27 +5,72 @@ const units=['','hen','do','tri','tetra','penta','hexa','hepta','octa','nona'];
 const tens=['','deca','icosa','triaconta','tetraconta','pentaconta','hexaconta','heptaconta','octaconta','nonaconta'];
 const hundreds=['','hecta','dicta','tricta','tetracta','pentacta','hexacta','heptacta','octacta','nonacta'];
 const thousands=['','kilia','dilia','trilia','tetralia','pentalia','hexalia','heptalia','octalia','nonalia'];
-export function multiplier(n){
- if(!Number.isInteger(n)||n<1||n>9999)return null;
+function standard(n){
  if(n<3)return n===1?'':'di';
  const one=n%10,ten=Math.floor(n/10)%10;
  const low=n%100===11?'undeca':units[one]+(ten===2&&one>1?'cosa':tens[ten]);
  return low+hundreds[Math.floor(n/100)%10]+thousands[Math.floor(n/1000)];
 }
-const stem=n=>multiplier(n).slice(0,-1);
-const counts=new Map([['mono',1]]);
-const stems=new Map();
-for(let n=1;n<=9999;n++){
- counts.set(multiplier(n),n);
- if(n>=31)stems.set(stem(n),n);
+
+// Above the NT-1 range, PrivChem joins groups of three digits, highest
+// scale first. For example, dimegatrikilo is 2,003,000. These are game
+// extensions based on https://www.bipm.org/en/measurement-units/si-prefixes.
+const scales=['','kilo','mega','giga','tera','peta','exa','zetta','yotta','ronna','quetta'];
+const scalePattern=/kilo|mega|giga|tera|peta|(?<!h)exa|zetta|yotta|ronna|quetta/g;
+const limit=1000n**BigInt(scales.length);
+export function multiplier(value){
+ if(typeof value!=='bigint'&&!Number.isSafeInteger(value))return null;
+ let n=BigInt(value);
+ if(n<1n||n>=limit)return null;
+ if(n<=9999n)return standard(Number(n));
+ let word='';
+ for(let i=0;n;i++,n/=1000n){
+  const part=Number(n%1000n);
+  if(part)word=(i===0&&part===1?'mono':standard(part))+scales[i]+word;
+ }
+ return word;
+}
+
+const counts=new Map([['mono',1],['hecto',100],['kilo',1000]]);
+for(let n=1;n<=9999;n++)counts.set(standard(n),n);
+// Structural templates for individual coordination centres must never
+// enumerate all possible prefixes or expand a huge coefficient.
+export const smallCount=word=>counts.get(word)??null;
+export function readMultiplier(word){
+ if(typeof word!=='string')return null;
+ const small=counts.get(word);
+ if(small)return BigInt(small);
+ let total=0n,last=scales.length,pos=0;
+ for(const m of word.matchAll(scalePattern)){
+  const level=scales.indexOf(m[0]),coeff=counts.get(word.slice(pos,m.index));
+  if(level>=last||!coeff||coeff>=1000)return null;
+  total+=BigInt(coeff)*1000n**BigInt(level);
+  pos=m.index+m[0].length;
+  last=level;
+ }
+ if(!pos)return null;
+ if(pos===word.length)return total;
+ const rest=counts.get(word.slice(pos));
+ return rest&&rest<1000?total+BigInt(rest):null;
+}
+
+const stem=n=>multiplier(n).replace(/[ao]$/,'');
+function readStem(part){
+ // Accept full prefixes (megaane, kiloane) and elided stems (megane, kilane).
+ for(const ending of ['a','o','']){
+  const n=readMultiplier(part+ending);
+  if(n>=31n)return n;
+ }
+ return null;
 }
 const groups={bromo:'Br',chloro:'Cl',fluoro:'F',iodo:'I',methyl:'C'};
 const mass={C:12.011,H:1.008,F:18.998403,Cl:35.45,Br:79.904,I:126.90447};
 const sign=order=>order===3?'#':order===2?'=':'';
-const positions=text=>text.split(',').map(Number);
+const positions=text=>text.split(',').map(x=>BigInt(x));
+const ascending=(a,b)=>a<b?-1:a>b?1:0;
 
-// Accept modern locants (hect-2-ene), earlier locants (2-hectene),
-// and the fully substituted ring shorthand used by PrivChem.
+// Parse a sparse description before allocating any per-atom arrays. An
+// alternating chain and a fully substituted ring each use a single rule.
 export function largeStructure(input){
  if(typeof input!=='string')return null;
  let text=input.trim().toLowerCase().replace(/[‐‑–−]/g,'-').replace(/\s+/g,'');
@@ -34,77 +79,135 @@ export function largeStructure(input){
  while(text){
   const m=text.match(/^(?:(\d+(?:,\d+)*)-)?([a-z]*?)(bromo|chloro|fluoro|iodo|methyl)-?/);
   if(!m)break;
-  const count=counts.get(m[2]);
+  const count=readMultiplier(m[2]);
   if(!count)return null;
   subs.push({at:m[1]?positions(m[1]):null,count,symbol:groups[m[3]],label:m[3]});
   text=text.slice(m[0].length);
  }
- // In an enyne the first suffix drops its terminal e, as in hect-1-en-4-yne.
- const mixed=text.match(/en-(\d+(?:,\d+)*)-([a-z]{0,40})yne$/);
+ const mixed=text.match(/en-(\d+(?:,\d+)*)-([a-z]{0,384})yne$/);
  if(mixed)text=text.slice(0,mixed.index)+'ene';
- const m=text.match(/^(?:(\d+(?:,\d+)*)-)?(cyclo)?([a-z]{1,40}?)(ane|(?:-(\d+(?:,\d+)*)-)?([a-z]{0,40}?)(ene|yne))$/);
+ const m=text.match(/^(?:(\d+(?:,\d+)*)-)?(cyclo)?([a-z]{1,384}?)(ane|(?:-(\d+(?:,\d+)*)-)?([a-z]{0,384}?)(ene|yne))$/);
  if(!m)return null;
- const ring=!!m[2];
+ const ring=!!m[2],notes=[],unsaturated=[];
  let n;
- if(m[4]==='ane')n=stems.get(m[3]);
- else{
+ if(m[4]==='ane'){
+  if(m[1])return null;
+  n=readStem(m[3]);
+ }else{
+  if(m[1]&&m[5])return null;
   const body=m[3]+(m[5]?'':m[6]);
   for(let k=body.length;k>=1;k--){
-   const part=body.slice(0,k),multiple=m[5]?m[6]:body.slice(k);
-   if(!counts.has(multiple))continue;
-   n=stems.get(multiple&&part.endsWith('a')?part.slice(0,-1):part);
-   if(n){m[6]=multiple;break;}
+   // In "megadiene" the di describes two bonds. A 1,000,002-carbon
+   // monoene instead has an explicit locant, e.g. megadi-1-ene.
+   if(!m[5]&&k===body.length&&/(?:mega|giga|tera|peta|exa|zetta|yotta|ronna|quetta|kilo)(?:di|tri|tetra|penta|hexa|hepta|octa|nona)$/.test(body))continue;
+   const count=readMultiplier(m[5]?m[6]:body.slice(k));
+   if(!count)continue;
+   n=readStem(body.slice(0,k));
+   if(n){
+    const loc=m[1]||m[5];
+    unsaturated.push({order:m[7]==='ene'?2:3,count,at:loc?positions(loc):null});
+    break;
+   }
+   if(m[5])break;
   }
  }
  if(!n)return null;
- const orders=Array(ring?n:n-1).fill(1);
- const branches=Array.from({length:n},()=>[]);
- const notes=[];
- if(m[4]!=='ane'){
-  if(m[1]&&m[5])return null;
-  const count=counts.get(m[6]),order=m[7]==='ene'?2:3;
-  if(!count||count>orders.length)return null;
-  const loc=m[1]||m[5];
-  let at;
-  if(loc)at=positions(loc);
-  else if(count===1){
-   at=[1];
-   if(!ring)notes.push('The multiple bond starts at carbon 1 because no position was given.');
-  }else if(count*2===n){
-   at=Array.from({length:count},(_,i)=>2*i+1);
-   notes.push('Assumed alternating single and multiple bonds.');
-  }else return null;
-  if(at.length!==count)return null;
-  for(const i of at){
-   if(orders[i-1]!==1)return null;
-   orders[i-1]=order;
+ if(mixed)unsaturated.push({order:3,count:readMultiplier(mixed[2]),at:positions(mixed[1])});
+ const edges=ring?n:n-1n,orders=new Map(),extra=new Map();
+ let alternating=0,heavy=n;
+ function add(i,amount){extra.set(i,(extra.get(i)||0)+amount);}
+ for(const bond of unsaturated){
+  const {count,order}=bond;
+  if(!count||count>edges)return null;
+  if(!bond.at){
+   if(count===1n){
+    bond.at=[1n];
+    if(!ring)notes.push('The multiple bond starts at carbon 1 because no position was given.');
+   }else if(count*2n===n&&unsaturated.length===1){
+    alternating=order;
+    notes.push('Assumed alternating single and multiple bonds.');
+    continue;
+   }else return null;
   }
- }else if(m[1])return null;
- if(mixed){
-  const loc=positions(mixed[1]);
-  if(loc.length!==counts.get(mixed[2]))return null;
-  for(const i of loc){
-   if(orders[i-1]!==1)return null;
-   orders[i-1]=3;
+  if(BigInt(bond.at.length)!==count)return null;
+  for(const i of bond.at){
+   if(i<1n||i>edges||orders.has(i))return null;
+   orders.set(i,order);
+   add(i,order-1);add(i===n?1n:i+1n,order-1);
   }
  }
- for(let {at,count,symbol,label} of subs){
-  if(!at){
+ const uniform=[];
+ for(const group of subs){
+  const {count,symbol,label}=group;
+  heavy+=count;
+  if(!group.at){
    if(ring&&count===n){
-    at=Array.from({length:n},(_,i)=>i+1);
-    notes.push('No positions were specified. PrivChem placed one '+label+' group on each ring carbon.');
-   }else if(ring&&count===1&&subs.length===1&&m[4]==='ane')at=[1];
+    uniform.push(symbol);
+    notes.push('Placed one '+label+' group on each ring carbon.');
+    continue;
+   }
+   if(ring&&count===1n&&subs.length===1&&!unsaturated.length)group.at=[1n];
    else return null;
   }
-  if(at.length!==count)return null;
-  for(const i of at){
-   if(!branches[i-1]||branches[i-1].length>=3)return null;
-   branches[i-1].push(symbol);
+  if(BigInt(group.at.length)!==count)return null;
+  for(const i of group.at){
+   if(i<1n||i>n)return null;
+   add(i,1);
   }
  }
- const smiles=writeGraph({branches,bonds:orders},ring);
+ const base=2+uniform.length+(alternating?alternating-1:0);
+ if(base>4)return null;
+ for(const [i,used] of extra)if(base+used-(!ring&&(i===1n||i===n)?1:0)>4)return null;
+
+ // Larger imports stay in repeat notation. Actual sketches/SMILES are
+ // still named from their connectivity regardless of this preview budget.
+ if(heavy>30000n)return compactStructure(n,ring,subs,unsaturated,notes);
+ const bonds=Array.from({length:Number(edges)},(_,i)=>alternating&&i%2===0?alternating:1);
+ for(const [i,order] of orders)bonds[Number(i)-1]=order;
+ const branches=Array.from({length:Number(n)},()=>uniform.slice());
+ for(const {at,symbol} of subs)if(at)for(const i of at)branches[Number(i)-1].push(symbol);
+ const smiles=writeGraph({branches,bonds},ring);
  if(!smiles)return null;
  return notes.length?{smiles,note:notes.join(' ')}:{smiles};
+}
+
+function compactStructure(n,ring,subs,unsaturated,notes){
+ const totals={C:n,H:2n*n+(ring?0n:2n),Br:0n,Cl:0n,F:0n,I:0n};
+ const prefix=[];
+ for(const {at,count,label,symbol} of subs){
+  totals[symbol]+=count;
+  totals.H+=symbol==='C'?2n*count:-count;
+  prefix.push((at?at.sort(ascending).join(',')+'-':'')+multiplier(count)+label);
+ }
+ let name=prefix.join('-')+(ring?'cyclo':'')+stem(n);
+ if(!unsaturated.length)name+='ane';
+ if(unsaturated[0]?.count>1n)name+=multiplier(n).slice(-1);
+ for(const {order,count,at} of unsaturated){
+  totals.H-=2n*count*BigInt(order-1);
+  if(at&&!(ring&&!subs.length&&unsaturated.length===1&&count===1n&&n%1000n===0n)){
+   if(!ring&&!subs.length&&unsaturated.length===1&&count===1n&&at[0]>n/2n)at[0]=n-at[0];
+   name+='-'+at.sort(ascending).join(',')+'-';
+  }
+  name+=multiplier(count)+(order===3?'yne':unsaturated.length>1?'en':'ene');
+ }
+ let formula='',weight=0,atoms=0n;
+ for(const [s,count] of Object.entries(totals))if(count){
+  formula+=s+(count===1n?'':count);
+  weight+=Number(count)*mass[s];
+  atoms+=count;
+ }
+ let notation=(ring?'Ring':'Chain')+' of '+n+' carbons';
+ if(!unsaturated.length&&subs.every(g=>!g.at)){
+  const unit=subs.length?'C'+(subs.length===1?'H':'')+subs.map(g=>'('+(g.symbol==='C'?'CH3':g.symbol)+')').join(''):'CH2';
+  notation=ring?'cyclo-['+unit+']'+n:'CH3–(CH2)'+(n-2n)+'–CH3';
+ }else{
+  for(const g of subs)notation+=' · '+g.count+' '+g.label+(g.count===1n?' group':' groups');
+  for(const b of unsaturated)notation+=' · '+b.count+(b.order===2?' double':' triple')+(b.count===1n?' bond':' bonds');
+ }
+ // Decimal strings preserve counts through structured cloning and JSON.
+ return {systematicName:name,systematicNameSource:'PrivChem large-number extension',formula,
+  compact:{backbone:String(n),carbons:String(totals.C),hydrogens:String(totals.H),atoms:String(atoms),
+   heavyAtoms:String(atoms-totals.H),ring,notation,weight},note:notes.join(' ')};
 }
 
 function writeGraph({branches,bonds:orders},ring){
@@ -198,7 +301,7 @@ function backbone(atoms,ring){
   if(start<0)return null;
   for(let i=end(end(start));i!==-1;i=parent[i])path.push(i);
  }
- if(path.length<31||path.length>9999)return null;
+ if(path.length<31)return null;
  const main=new Set(path),branches=[],bonds=[];
  for(let i=0;i<path.length;i++){
   const id=path[i],atom=atoms[id],side=[];
@@ -276,7 +379,7 @@ function nameOf({bonds,branches},ring){
  let parent=(ring?'cyclo':'')+stem(n);
  if(!ene.length&&!yne.length)parent+='ane';
  else{
-  if((ene.length||yne.length)>1)parent+='a';
+  if((ene.length||yne.length)>1)parent+=multiplier(n).slice(-1);
   const simple=ring&&!prefix.length&&ene.length+yne.length===1;
   if(ene.length)parent+=(simple?'':'-'+ene.join(',')+'-')+multiplier(ene.length)+(yne.length?'en':'ene');
   if(yne.length)parent+=(simple?'':'-'+yne.join(',')+'-')+multiplier(yne.length)+'yne';
@@ -314,8 +417,8 @@ export function largeName(rd,smiles){
 export function shortRingTitle(name){
  const match=name?.match(/^(\d+(?:,\d+)+)-([a-z]*?)(bromo|chloro|fluoro|iodo|methyl)cyclo([a-z]+)ane$/);
  if(!match)return name;
- const n=stems.get(match[4]),at=positions(match[1]);
- if(!n||counts.get(match[2])!==n||at.length!==n||!at.every((x,i)=>x===i+1))return name;
+ const n=readStem(match[4]),at=positions(match[1]);
+ if(!n||readMultiplier(match[2])!==n||BigInt(at.length)!==n||!at.every((x,i)=>x===BigInt(i+1)))return name;
  return name.slice(match[1].length+1);
 }
 

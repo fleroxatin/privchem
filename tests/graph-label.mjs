@@ -38,7 +38,7 @@ const e=graph([...'CCCC'],[[0,1],[1,2,2,'E'],[2,3]]);
 assert.equal(graphLabel(e),'(2E)-but-2-ene');
 const r=graph(['F',{el:'C',cip:'R'},'Cl','Br','I'],[[0,1],[1,2],[1,3],[1,4]]);
 assert.match(graphLabel(r),/2R/);
-assert.match(graphLabel(graph(Array(12000).fill('C'),Array.from({length:11999},(_,i)=>[i,i+1]))),/12000-atom chain/);
+assert.equal(graphLabel(graph(Array(12000).fill('C'),Array.from({length:11999},(_,i)=>[i,i+1]))),'dodecakilane');
 for(const bad of [
  {},graph([]),graph(['C','C']),graph(['?']),graph([{number:235,el:'B'}]),graph(['H','H'],[[0,1,2]]),
  graph(['C','C'],[[0,1,4]]),graph(['C','N'],[[0,1],[1,0]]),graph(['C'],[[0,0]]),

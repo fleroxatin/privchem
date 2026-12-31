@@ -393,6 +393,11 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           <div data-pane="iupac" hidden>
             <label>IUPAC name<textarea rows="3" placeholder="e.g. 2-hydroxypropanoic acid" spellcheck="false"></textarea></label>
             <p>PrivChem reads the name locally with OPSIN and its own naming rules, then calculates a name from the structure.</p>
+            <details class="cr-scales">
+              <summary>Large numerical prefixes</summary>
+              <p>Use hecta for 100 and kilia or kilo for 1,000. PrivChem also accepts mega, giga, tera, peta, exa, zetta, yotta, ronna and quetta. Each step multiplies the count by 1,000.</p>
+              <p>Try <b>megane</b> for a million-carbon chain, <b>gig-2-ene</b> for a double bond at carbon 2, or <b>teramethylcycloterane</b> for a ring with one methyl group per carbon.</p>
+            </details>
             <button class="cr-primary" data-action="import">Import name</button>
           </div>
           <div data-pane="draw" hidden>
@@ -446,6 +451,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           </div>
           <div class="cr-results" hidden>
             <div class="cr-name" role="status"><strong></strong><div></div><small></small></div>
+            <div class="cr-count" hidden></div>
             <dl><div><dt>Formula</dt><dd></dd></div><div><dt>Molecular weight</dt><dd></dd></div><div><dt>Charge</dt><dd></dd></div></dl>
             <div class="cr-heading">Canonical SMILES</div>
             <code></code>
@@ -472,6 +478,15 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     }
   }
   const preview=find('.cr-view canvas'), result=find('.cr-results'),empty=find('.cr-empty');
+  const count=find('.cr-count');
+  function compactMode(enabled){
+    count.hidden=!enabled;
+    find('.cr-view').hidden=carbon.closest('label').hidden=enabled;
+    find('.cr-preview-head .cr-heading').textContent=enabled?'Compact structure':'Structure preview';
+    publish.hidden=enabled;
+    find('.cr-preference').hidden=enabled;
+    root.querySelectorAll('.cr-footer p:not(.cr-check-result)').forEach(p=>p.hidden=enabled);
+  }
   let active=true, mode='smiles', version=0, timer, props, saving=false, pendingNote;
   const prefer=find('[name="preferPubChem"]'),preferenceKey='privchem.preferPubChemIUPAC';
   let lookup;
@@ -501,6 +516,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     duplicate=false;status.textContent='';
     clearTimeout(timer);
     props=null;
+    compactMode(false);
     preview.hidden=result.hidden=publish.disabled=save.disabled=true;
     empty.hidden=false;
     notify();
@@ -517,6 +533,27 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     reset();
     if((mode==='smiles' && smiles.value.trim()) || (mode==='draw' && !editor.empty)) timer=setTimeout(generate,300);
   }
+  function showCompact({systematicName,systematicNameSource,formula,compact,note}){
+    compactMode(true);
+    result.hidden=false;
+    find('.cr-name strong').textContent='IUPAC name';
+    find('.cr-name div').textContent=systematicName;
+    find('.cr-name small').textContent=systematicNameSource;
+    count.textContent=BigInt(compact.backbone).toLocaleString('en-US')+' carbons in the '+(compact.ring?'ring':'chain');
+    const weight=compact.weight>=1e12?compact.weight.toExponential(5):compact.weight.toFixed(3);
+    const output=[formula,weight+' g/mol','0'];
+    result.querySelectorAll('dt').forEach((el,i)=>el.textContent=['Formula','Molecular weight','Charge'][i]);
+    result.querySelectorAll('dd').forEach((el,i)=>el.textContent=output[i]);
+    find('.cr-results .cr-heading').textContent='Compact notation';
+    find('.cr-results code').textContent=compact.notation;
+    find('[data-action="smiles"]').hidden=find('[data-action="sketch"]').hidden=true;
+    title.placeholder='Defaults to '+systematicName;
+    props={systematicName,systematicNameSource,formula,compact,defaultName:systematicName};
+    save.disabled=updating||saving;
+    const hint=updating?'This compact preview cannot replace a published structure.':
+      'Save this as a draft in this browser. Drawing and publishing require an expanded structure.';
+    notify([note,hint].filter(Boolean).join(' '));
+  }
   async function generate() {
     const token=reset();
     const current=()=>active && token===version;
@@ -531,6 +568,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         const imported=await parseName(name);
         if(!current())return;
         if(!imported)throw Error('The local parser could not resolve this name. Check the spelling or enter the structure.');
+        if(imported.compact)return showCompact(imported);
         if(imported.diagram||imported.pieces||imported.free?.length){
           const rd=await preload();
           if(!current())return;
@@ -659,6 +697,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     if(action==='preview'||action==='import') return generate();
     if(action==='example') {smiles.value='O=C(O)c1ccccc1O';return generate();}
     if(!props) return;
+    if(props.compact&&action!=='save')return;
     if(action==='smiles') {smiles.value=props.smiles;switchMode('smiles');}
     if(action==='sketch') {
       const parsed=props;
@@ -678,11 +717,16 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         if(active&&err.match){notify();showCheck(err.match);}
         else if(active)notify(err.message||'Could not save this compound in this browser.',true);
       }
-      finally {root.inert=saving=false;publish.disabled=duplicate||!props;save.disabled=!props;}
+      finally {root.inert=saving=false;publish.disabled=duplicate||!props||!!props.compact;save.disabled=!props;}
     }
   };
   smiles.oninput=iupac.oninput=schedule;
-  if(initial?.expansion&&initial.particleCount){
+  if(initial?.compact){
+    iupac.value=initial.systematicName;
+    if(title.value===initial.systematicName)title.value='';
+    switchMode('iupac');
+    generate();
+  }else if(initial?.expansion&&initial.particleCount){
     // The expansion stores the chemical graph as SMILES and only the free
     // particle metadata in its diagram. Neither field on its own is a copy.
     smiles.value='';
